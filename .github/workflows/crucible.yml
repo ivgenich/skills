@@ -1,0 +1,42 @@
+name: crucible
+
+on:
+  push:
+    paths: ["skills/crucible/**", ".github/workflows/crucible.yml"]
+  pull_request:
+    paths: ["skills/crucible/**", ".github/workflows/crucible.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    defaults:
+      run:
+        working-directory: skills/crucible   # the plugin root inside the repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests (standard library only)
+        run: python -m unittest discover -s tests -v
+
+  plugin-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/crucible
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate plugin manifest, skill and agent
+        run: claude plugin validate .

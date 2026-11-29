@@ -1,0 +1,13 @@
+{
+  "name": "crucible",
+  "version": "1.0.0",
+  "description": "Adversarial multi-agent code review: finder agents with orthogonal lenses, validator agents that try to refute every finding, and a report of only what survives. Read-only.",
+  "author": {
+    "name": "Ivgeni Chertok",
+    "url": "https://github.com/ivgenich"
+  },
+  "homepage": "https://github.com/ivgenich/skills/tree/main/skills/crucible",
+  "repository": "https://github.com/ivgenich/skills",
+  "license": "MIT",
+  "keywords": ["code-review", "multi-agent", "adversarial", "review", "git", "static-review"]
+}

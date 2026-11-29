@@ -1,0 +1,62 @@
+# Sample GitHub Actions workflow: run crucible on every pull request.
+# NOT active in this repository (it lives in docs/). To use it, copy it to
+# .github/workflows/crucible-review.yml in YOUR repository and add an
+# ANTHROPIC_API_KEY secret. Every run makes real model calls and costs money:
+# about $1.60-$2.10 measured for 2 reviewers x 1 validator on a 2-file change
+# (docs/example-report.md); cost grows with reviewers, validators and diff size.
+name: crucible review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  security-events: write      # only for the SARIF upload step
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the PR head with full history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0       # crucible needs the merge base
+
+      - name: Check out crucible
+        uses: actions/checkout@v4
+        with:
+          repository: ivgenich/skills
+          path: .crucible
+          # pin a tag or commit sha here instead of the default branch
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "$BASE"
+          claude -p "/crucible:crucible 4x2 origin/$BASE...HEAD --format sarif" \
+            --plugin-dir .crucible/skills/crucible \
+            --output-format json \
+            --allowedTools "Bash(git *)" "Bash(python3 *)" Read Grep Glob Agent \
+            > crucible-result.json
+
+      - name: Extract SARIF
+        if: always()
+        run: python3 .crucible/skills/crucible/skills/crucible/scripts/crucible.py sarif crucible-result.json > crucible.sarif
+
+      - name: Upload SARIF to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: crucible.sarif
+          category: crucible
+
+      - name: Fail the job if an S0 finding survived
+        run: python3 .crucible/skills/crucible/skills/crucible/scripts/crucible.py gate crucible-result.json

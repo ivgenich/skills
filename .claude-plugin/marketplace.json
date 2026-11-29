@@ -8,6 +8,12 @@
   },
   "plugins": [
     {
+      "name": "crucible",
+      "source": "./skills/crucible",
+      "description": "Adversarial multi-agent code review: finders propose, validators try to refute, only survivors ship. Read-only.",
+      "category": "development"
+    },
+    {
       "name": "reclaim",
       "source": "./skills/reclaim",
       "description": "Safely reclaim the disk Claude Code and Claude Desktop leave behind that the built-in cleanup doesn't touch. Never deletes a transcript.",
