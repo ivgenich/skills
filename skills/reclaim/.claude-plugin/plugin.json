@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "reclaim",
+  "displayName": "reclaim",
+  "version": "1.0.0",
+  "description": "Safely reclaim disk space Claude Code and Claude Desktop leave behind: superseded CLI builds, idle sidecars, debug logs, dead scratchpads, Desktop caches, the agent VM image, and leftover worktrees. Scan first, one confirmation, never deletes a transcript.",
+  "author": { "name": "Ivgeni Chertok", "url": "https://github.com/ivgenich" },
+  "homepage": "https://github.com/ivgenich/skills/tree/main/skills/reclaim",
+  "repository": "https://github.com/ivgenich/skills",
+  "license": "MIT",
+  "keywords": ["disk", "cleanup", "storage", "worktrees", "macos", "maintenance"]
+}

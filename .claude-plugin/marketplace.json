@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "ivgenich-skills",
+  "description": "Claude Code skills by Ivgeni Chertok.",
+  "owner": {
+    "name": "Ivgeni Chertok",
+    "url": "https://github.com/ivgenich"
+  },
+  "plugins": [
+    {
+      "name": "reclaim",
+      "source": "./skills/reclaim",
+      "description": "Safely reclaim the disk Claude Code and Claude Desktop leave behind that the built-in cleanup doesn't touch. Never deletes a transcript.",
+      "category": "productivity"
+    }
+  ]
+}
