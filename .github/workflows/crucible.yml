@@ -13,8 +13,9 @@ jobs:
   unit-tests:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.9", "3.12"]
+        python: ["3.10", "3.13"]   # ubuntu-latest (26.04) no longer ships 3.9 builds
     defaults:
       run:
         working-directory: skills/crucible   # the plugin root inside the repository

@@ -139,7 +139,7 @@ Run it as `/crucible`. Without the agent file the review still works, but its su
 back to the general-purpose type and are read-only by prompt only; the report then says
 `Degraded:`.
 
-Requires `git` and `python3` (3.9 or later, standard library only). `gh` is needed only for
+Requires `git` and `python3` (3.9 or later, standard library only; CI tests 3.10 and 3.13). `gh` is needed only for
 PR targets.
 
 ## Usage
