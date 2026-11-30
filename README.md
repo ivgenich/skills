@@ -18,21 +18,23 @@ The other three install the same way; see [Install](#install).
 ![Terminal animation: a git diff that deletes a range check and adds a loop starting at index 1, then the two S1 findings from crucible's report (trimmed), removed-validation at shop/billing.py:6 and off-by-one at shop/billing.py:12, each with an evidence line, a repro and a fix](docs/assets/demo.gif)
 
 *The diff is a small Python change with two planted bugs, re-created from the documented setup.
-The report is the final output of a real headless `/crucible:crucible 2x1` run on it (4 min 14 s;
-the wait is cut and the report is trimmed to the two planted bugs). Full report:
+The report is the final output of a real headless `/crucible:crucible 2x1` run of crucible 1.0.0 on
+it (4 min 14 s; the wait is cut and the report is trimmed to the two planted bugs). Full report:
 [`example-report.md`](skills/crucible/docs/example-report.md).*
 
 | Skill | What it does | Measured |
 |---|---|---|
 | [**crucible**](skills/crucible/) | Adversarial multi-agent code review. Finder agents each take one lens over the diff, validator agents try to refute every finding, and only what survives is reported, with a quoted evidence line and a concrete repro. Read-only. | [4 of 4 behaviour evals passed](skills/crucible/evals/RESULTS.md), one run per case |
 | [**reclaim**](skills/reclaim/) | Finds the disk space Claude Code and Claude Desktop leave behind and deletes it safely. Scans first, asks once, re-checks every target before deleting, never deletes a transcript. | [Eval score 1.00 with the skill, 0.52 without](skills/reclaim/evals/RESULTS.md), 3 cases × 3 runs per arm |
-| [**job-scan**](skills/job-scan/) | Daily job scan. Reads company job boards through their public APIs and the LinkedIn job-alert emails in your inbox, scores each role against your own fact ledger, and emails you one short digest. | [834 tests pass in CI](https://github.com/ivgenich/skills/actions/workflows/job-scan.yml) on Python 3.10 and 3.13 |
-| [**cv-tailor**](skills/cv-tailor/) | Tailors your CV to one job ad and ships a two-page PDF in which every sentence traces to your fact ledger. | [440 checks pass in CI](https://github.com/ivgenich/skills/actions/workflows/cv-tailor.yml), including the ones that render a PDF in Chrome |
+| [**job-scan**](skills/job-scan/) | Daily job scan. Reads company job boards through their public APIs and the LinkedIn job-alert emails in your inbox, scores each role against your own fact ledger, and emails you one short digest. | [840 tests pass in CI](https://github.com/ivgenich/skills/actions/workflows/job-scan.yml) on Python 3.10 and 3.13 |
+| [**cv-tailor**](skills/cv-tailor/) | Tailors your CV to one job ad and ships a two-page PDF in which every sentence traces to your fact ledger. | [463 checks pass in CI](https://github.com/ivgenich/skills/actions/workflows/cv-tailor.yml), including the ones that render a PDF in Chrome |
 
 For crucible and reclaim the figure is a small behaviour eval run on the 1.0.0 work tree shortly
-before release; files in both plugins were edited after the runs. The linked pages give the
-method, the per-case results, which files changed, and the limits. For job-scan and cv-tailor it
-is the CI test count at 1.0.0: no eval run of theirs is recorded in this repository.
+before release. Files in both plugins were edited after the runs, both are now at 1.0.1, and the
+evals have not been run again. The linked pages give the method, the per-case results, which
+files changed, and the limits. For job-scan and cv-tailor it is the test count from the CI run on
+the commit that released cv-tailor 1.0.1 (job-scan is at 1.0.0): no eval run of theirs is recorded
+in this repository.
 
 ## Install
 
