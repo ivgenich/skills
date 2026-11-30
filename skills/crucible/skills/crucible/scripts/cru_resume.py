@@ -1,8 +1,9 @@
 """Incremental re-review: resume tokens and `--since <token>`.
 
 Design (see docs/DESIGN.md, "Incremental re-review"): at finalize the scope fingerprint is
-hashed into a short token, and a resume file named after it is written to the system temp
-directory (never the repository). The file holds, per reviewed path, the content hash and
+hashed into a short token, and a resume file named after it is written to a per-user 0700
+directory under the system temp directory (never the repository). The file holds, per
+reviewed path, the content hash and
 the reviewed text itself, plus the findings that were reported. Storing the text is what
 makes "only the hunks changed since then" computable for uncommitted work, whose earlier
 bytes exist nowhere in git. `--since <token>` loads that file, skips paths whose hash is
@@ -16,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import tempfile
 import time
 
@@ -29,14 +31,69 @@ KEEP_FIELDS = ("id", "path", "line", "severity", "category", "verdict", "evidenc
                "removed", "symbol", "mechanism")
 
 
+class PrivateDirError(OSError):
+    """The per-user directory exists but is not safe to use."""
+
+
+def private_dir() -> str:
+    """`<temp dir>/crucible-<uid>`, created mode 0700: where state and resume files live.
+
+    A resume file decides which files a review skips, so on a shared temp directory
+    (Linux /tmp, a persistent CI runner) another user must not be able to plant one, or
+    pre-create the directory. An existing directory is used only when it is a real
+    directory (not a symlink) owned by this user; group or other bits on it are removed.
+    Anything else raises PrivateDirError, and the caller degrades (no state, no token).
+    """
+    uid = os.getuid() if hasattr(os, "getuid") else None
+    path = os.path.join(tempfile.gettempdir(), "crucible" if uid is None else f"crucible-{uid}")
+    try:
+        os.mkdir(path, 0o700)
+    except FileExistsError:
+        pass
+    st = os.lstat(path)
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        raise PrivateDirError(f"{path} is not a directory; set TMPDIR to a directory only "
+                              f"you can write")
+    if uid is not None:
+        if st.st_uid != uid:
+            raise PrivateDirError(f"{path} belongs to uid {st.st_uid}, not to you; set TMPDIR "
+                                  f"to a directory only you can write")
+        if st.st_mode & 0o077:
+            os.chmod(path, 0o700)
+    return path
+
+
 def _dir() -> str:
-    return tempfile.gettempdir()
+    return private_dir()
 
 
 def path_for(token: str) -> str | None:
     if not TOKEN_RE.match(token or ""):
         return None
     return os.path.join(_dir(), f"{PREFIX}{token}.json")
+
+
+def read_private(path: str) -> str | None:
+    """Text of `path` only if it is a regular file (not a symlink) owned by this user with
+    no group or other permission bits, as `write_private` leaves it; otherwise None."""
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return None
+        if hasattr(os, "getuid") and (st.st_uid != os.getuid() or st.st_mode & 0o077):
+            return None
+        with os.fdopen(fd, "r", encoding="utf-8") as fh:
+            fd = -1
+            return fh.read()
+    except (OSError, ValueError):
+        return None
+    finally:
+        if fd >= 0:
+            os.close(fd)
 
 
 def current_files(state: dict) -> dict:
@@ -118,15 +175,19 @@ def write_private(path: str, doc) -> None:
 
 
 def load(token: str) -> dict | None:
-    """The resume document, or None when missing, unreadable, corrupt or mis-shaped:
+    """The resume document, or None when missing, unreadable, corrupt, mis-shaped, or not
+    a private file of this user (a planted file would make the review skip everything):
     a bad token file degrades to "token not found", never a traceback."""
-    path = path_for(token)
-    if not path or not os.path.isfile(path):
+    try:
+        path = path_for(token)
+    except OSError:
+        return None
+    text = read_private(path) if path else None
+    if text is None:
         return None
     try:
-        with open(path, encoding="utf-8") as fh:
-            doc = json.load(fh)
-    except (OSError, ValueError):
+        doc = json.loads(text)
+    except ValueError:
         return None
     if not isinstance(doc, dict) or doc.get("token") != token or \
             not isinstance(doc.get("files"), dict) or \

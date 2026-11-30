@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 
@@ -38,6 +39,10 @@ SECRET_ASSIGN = re.compile(
 PLACEHOLDER = re.compile(r"example|placeholder|changeme|change_me|xxxx|dummy|fake|redacted|"
                          r"your[_-]|<|\$\{|\{\{|\*\*\*|test", re.I)
 SECRET_FILES = ["**/*.pem", "**/*.p12", "**/*.key", "**/.env", "**/*.env"]
+# A committed symlink is never followed: its target can be any file on the reviewer's
+# machine (`settings.ini -> ../../.aws/credentials`), which would then be quoted as
+# evidence in the report, the SARIF and a posted PR comment.
+SYMLINK_REASON = "symlink (target not followed)"
 
 
 # --------------------------------------------------------------------------
@@ -370,7 +375,8 @@ def _claude_md(repo: str, paths) -> list:
         while True:
             for name in ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"):
                 cand = os.path.join(d, name) if d else name
-                if cand not in found and os.path.isfile(os.path.join(repo, cand)):
+                full = cru_git.safe_worktree_path(repo, cand)   # never a symlinked rule file
+                if cand not in found and full and os.path.isfile(full):
                     found.append(cand)
             if not d:
                 break
@@ -477,14 +483,21 @@ def build(repo: str, parsed: dict) -> dict:
         if binary:
             key = cru_globs.matches(path, cru_globs.KEY_MATERIAL)
             cls, reason = ("REVIEW", "key material added") if key else ("SKIP", "binary")
+        if content_source == "worktree" and status[0] != "D" and \
+                cru_git.is_unsafe_entry(repo, path):
+            mode, cls, reason = "symlink", "SKIP", SYMLINK_REASON
         files.append({"path": path, "old_path": old, "status": status[0], "added": a,
                       "deleted": d, "binary": binary, "untracked": False, "class": cls,
                       "reason": reason, "mode": mode, "domain": cru_globs.domain(path)})
     for path in untracked:
-        try:
-            with open(os.path.join(repo, path), "rb") as fh:
-                data = fh.read()
-        except OSError:
+        if cru_git.is_unsafe_entry(repo, path):
+            files.append({"path": path, "old_path": path, "status": "A", "added": 0,
+                          "deleted": 0, "binary": False, "untracked": True, "class": "SKIP",
+                          "reason": SYMLINK_REASON, "mode": "symlink",
+                          "domain": cru_globs.domain(path)})
+            continue
+        data = cru_git.worktree_bytes(repo, path)
+        if data is None:
             continue
         binary = cru_git.is_binary(data)
         text = "" if binary else data.decode("utf-8", "surrogateescape")
@@ -562,9 +575,9 @@ def build(repo: str, parsed: dict) -> dict:
     fingerprint = {}
     if content_source == "worktree":
         for p in reviewable_paths:
-            fingerprint[p] = cru_git.file_sha(os.path.join(repo, p)) or "deleted"
+            fingerprint[p] = cru_git.worktree_sha(repo, p) or "deleted"
 
-    pathspec = (" -- " + " ".join(paths)) if paths else ""
+    pathspec = (" -- " + " ".join(shlex.quote(p) for p in paths)) if paths else ""
     diff_cmd = "git diff " + " ".join(DIFF_FLAGS + ["-U15"] + args) + pathspec
     if untracked:
         diff_cmd += "   # plus untracked files, listed below: read each in full, every line is added"
@@ -580,7 +593,7 @@ def build(repo: str, parsed: dict) -> dict:
             empty = f"Nothing to review: whitespace and formatting only across {len(files)} files."
         else:
             empty = (f"Nothing to review: all {len(files)} changed files were skipped "
-                     f"(generated / lockfile / binary / pure move).")
+                     f"(generated / lockfile / binary / pure move / symlink).")
 
     if partial:
         lines.append(f"Partial review: {len(review)} of {len(review) + len(not_reviewed)} files "

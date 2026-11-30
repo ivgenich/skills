@@ -25,7 +25,24 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(
   exit 2
 }
 
-mkdir -p "$DEST"
+# render.mjs loads pdfjs from $DEST only when it, and the folders above it, are yours (or root's)
+# and no other account can write them; refuse here rather than install where it will be refused.
+mkdir -p -m 700 "$DEST"
+if [ -L "$DEST" ] || [ ! -d "$DEST" ] || [ ! -O "$DEST" ]; then
+  echo "install-deps.sh: $DEST is a symlink, not a folder, or not yours; refusing to install there" >&2
+  exit 2
+fi
+perm="$(stat -f '%Lp' "$DEST" 2>/dev/null || stat -c '%a' "$DEST")"
+case "$perm" in
+  *[2367]) echo "install-deps.sh: other accounts can write $DEST (mode $perm); refusing to install there" >&2; exit 2 ;;
+esac
+grp="$(stat -f '%g' "$DEST" 2>/dev/null || stat -c '%g' "$DEST")"
+case "$perm" in
+  *[2367]?) if [ "$grp" != "$(id -u)" ]; then
+      echo "install-deps.sh: a group can write $DEST (mode $perm); refusing to install there" >&2; exit 2
+    fi ;;
+esac
+chmod 700 "$DEST"
 cp "$HERE/package.json" "$HERE/package-lock.json" "$DEST/"
 ( cd "$DEST" && npm ci --omit=optional --no-audit --no-fund )
 

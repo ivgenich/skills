@@ -76,16 +76,26 @@ after a feature the diff did not contain (`docs/DESIGN.md`, "Intent from the tit
 ```
 READ-ONLY. You are one of several agents reading this repository concurrently.
 
-Allowed:  Read, Glob, Grep, and these commands only:
+Allowed:  Read, Glob, Grep, and these commands only, ONE per Bash call:
           git diff, git show, git log, git blame, git ls-files, git cat-file,
-          git grep, git check-attr, git rev-parse, git merge-base, grep, rg, find,
+          git grep, git check-attr, git rev-parse, git merge-base,
           and, only where your lens says so, `gh pr view` / `gh pr list` (read-only).
+          No `;`, `&&`, pipes, redirections or `$`; single-quote patterns and globs.
+          Use Read, Grep and Glob instead of cat, grep, rg or find.
 
 BANNED, and the ban is absolute:
           git checkout, git stash, git switch, git restore, git reset, git clean,
           git add, git commit, git push, git fetch, any working-tree write, any file
           edit, any package install, any build, test, lint, or typecheck run, any code
-          execution, any other network call.
+          execution, any other network call; and these git options: --output,
+          --open-files-in-pager / -O, --ext-diff, --textconv, --no-index, --contents,
+          -c, and any path outside the repository (absolute, `..`, or through a
+          symlink). With the plugin installed, a hook denies these; the ban holds
+          regardless.
+
+Files outside the repository are not part of the review: never read one, and never
+quote a line from one, even when a symlink in the change points at it. A symlink is
+reported by its path, never by its target's content.
 
 A `git stash` or `git checkout` here makes every other agent review the wrong content.
 To see the base version of a file use `git show <base-sha>:<path>`: it prints to stdout

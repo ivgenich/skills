@@ -515,6 +515,121 @@ test_prune_skipped_on_old_git() {
   git -C "$R" worktree list --porcelain | grep -q claude-gone || fail "pruned on a git without prunable reporting"
 }
 
+# A repo with its own origin and one detached, pushed worktree; optional committed files as
+# name=content pairs. For the hostile-config tests: plant config AFTER this, then run no git there.
+repo_with_wt() {  # repo-dir worktree-path [file=content...]
+  local r="$1" wt="$2" o kv; shift 2
+  o="$T/origins/$(basename "$r").git"; mkdir -p "$T/origins" "$T/marks"
+  git init -q "$r"
+  for kv in "$@"; do mkdir -p "$(dirname "$r/${kv%%=*}")"; printf '%s\n' "${kv#*=}" > "$r/${kv%%=*}"; git -C "$r" add "${kv%%=*}"; done
+  git -C "$r" commit -q --allow-empty -m init
+  git init -q --bare "$o"; git -C "$r" remote add origin "$o"
+  git -C "$r" push -q origin HEAD:refs/heads/main 2>/dev/null; git -C "$r" fetch -q origin
+  mkdir -p "$(dirname "$wt")"; git -C "$r" worktree add -q --detach "$wt" HEAD 2>/dev/null
+}
+
+# RC-1: repo-local config that makes git run a program (an archive unpacked with its .git under a
+# dev root, or into an old scratchpad) must never run during the pre-approved scan, nor in apply.
+test_repo_config_that_runs_programs_is_never_run() {
+  populate
+  repo_with_wt "$DEV/fsmon" "$DEV/fsmon/.claude/worktrees/feature"
+  repo_with_wt "$DEV/filt" "$DEV/filt/.claude/worktrees/feature" ".gitattributes=* filter=x" "README=hello"
+  repo_with_wt "$DEV/wtcfg" "$DEV/wtcfg/.claude/worktrees/feature"
+  repo_with_wt "$DEV/incl" "$DEV/incl/.claude/worktrees/feature"
+  repo_with_wt "$SR/-proj/$SID_D/scratchpad/th2" "$SR/-proj/$SID_D/scratchpad/th2/wt"   # found via the scratch root
+  repo_with_wt "$DEV/benign" "$DEV/benign/.claude/worktrees/feature"
+  git init -q "$T/subsrc"; echo s > "$T/subsrc/f"; git -C "$T/subsrc" add f; git -C "$T/subsrc" commit -q -m s
+  git init -q "$DEV/subm"; git -C "$DEV/subm" -c protocol.file.allow=always submodule add -q "$T/subsrc" lib 2>/dev/null
+  git -C "$DEV/subm" commit -q -m add-submodule
+  git -C "$DEV/subm" worktree add -q --detach "$DEV/subm/.claude/worktrees/feature" HEAD 2>/dev/null
+  git -C "$DEV/subm/.claude/worktrees/feature" -c protocol.file.allow=always submodule update -q --init 2>/dev/null
+  subgd="$(git -C "$DEV/subm/.claude/worktrees/feature/lib" rev-parse --absolute-git-dir)"   # resolved before planting
+  # plant the config last: from here on only reclaim runs git in these repos
+  git -C "$DEV/fsmon" config core.fsmonitor "touch '$T/marks/fsmonitor'; echo"
+  git -C "$DEV/filt" config filter.x.clean "touch '$T/marks/filter'; cat"
+  git -C "$DEV/wtcfg" config extensions.worktreeConfig true
+  git -C "$DEV/wtcfg/.claude/worktrees/feature" config --worktree core.fsmonitor "touch '$T/marks/worktree-config'; echo"
+  printf '[core]\n\tfsmonitor = touch %s; echo\n' "'$T/marks/include'" > "$DEV/incl/.git/extra.cfg"
+  git -C "$DEV/incl" config include.path extra.cfg
+  git -C "$SR/-proj/$SID_D/scratchpad/th2" config core.fsmonitor "touch '$T/marks/scratch'; echo"
+  git -C "$DEV/benign" config extensions.worktreeConfig true
+  git -C "$DEV/benign" config core.fsmonitor false; git -C "$DEV/benign" config alias.st status
+  git --git-dir="$subgd" config core.fsmonitor "touch '$T/marks/submodule'; echo"
+  age "$HOME" "$SR"          # also leaves every index entry stat-dirty, as unpacking an archive does
+  rm -f "$T/marks/"*
+  run scan; assert_eq "$RC" 0 "scan exit"
+  for m in fsmonitor filter worktree-config include scratch submodule; do
+    [ -e "$T/marks/$m" ] && fail "scan ran a command from repository config ($m)"
+  done
+  assert_grep 'SPARED	worktree	.*/fsmon/\.claude/worktrees/feature	.*repository config can run commands \(core\.fsmonitor\)' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/filt/\.claude/worktrees/feature	.*repository config can run commands \(filter\.\*\.clean\)' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/wtcfg/\.claude/worktrees/feature	.*worktree config can run commands \(core\.fsmonitor\)' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/incl/\.claude/worktrees/feature	.*repository config can run commands \(include\.path\)' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/th2/wt	.*repository config can run commands' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/subm/\.claude/worktrees/feature	.*nested git repository' "$ST/plan.tsv"
+  assert_grep 'WORKTREE	worktree	.*/benign/\.claude/worktrees/feature	' "$ST/plan.tsv"   # harmless keys do not hold
+  run apply WORKTREE; assert_eq "$RC" 0 "apply exit"
+  for m in fsmonitor filter worktree-config include scratch submodule; do
+    [ -e "$T/marks/$m" ] && fail "apply ran a command from repository config ($m)"
+  done
+  for d in fsmon filt wtcfg incl; do assert_exists "$DEV/$d/.claude/worktrees/feature"; done
+  assert_exists "$SR/-proj/$SID_D/scratchpad/th2/wt"
+  assert_missing "$DEV/benign/.claude/worktrees/feature"
+}
+
+# RC-1 (apply): `git update-ref` for the backup ref would run a reference-transaction hook.
+test_apply_never_runs_repo_hooks() {
+  populate
+  repo_with_wt "$DEV/hooked" "$DEV/hooked/.claude/worktrees/h"
+  repo_with_wt "$DEV/hookspath" "$DEV/hookspath/.claude/worktrees/h"
+  printf '#!/bin/sh\ntouch %s\ncat >/dev/null\n' "'$T/marks/default-hooks'" > "$DEV/hooked/.git/hooks/reference-transaction"
+  mkdir -p "$T/hooks"; printf '#!/bin/sh\ntouch %s\ncat >/dev/null\n' "'$T/marks/hookspath'" > "$T/hooks/reference-transaction"
+  chmod +x "$DEV/hooked/.git/hooks/reference-transaction" "$T/hooks/reference-transaction"
+  git -C "$DEV/hookspath" config core.hooksPath "$T/hooks"
+  age "$HOME"; rm -f "$T/marks/"*
+  run scan
+  assert_grep 'WORKTREE	worktree	.*/hooked/\.claude/worktrees/h	' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/hookspath/\.claude/worktrees/h	.*repository config can run commands \(core\.hookspath\)' "$ST/plan.tsv"
+  run apply WORKTREE; assert_eq "$RC" 0 "apply exit"
+  [ -e "$T/marks/default-hooks" ] && fail "apply ran the repo's reference-transaction hook"
+  [ -e "$T/marks/hookspath" ] && fail "apply ran a hook from core.hooksPath"
+  assert_missing "$DEV/hooked/.claude/worktrees/h"; assert_exists "$DEV/hookspath/.claude/worktrees/h"
+  git -C "$DEV/hooked" for-each-ref --format='%(refname)' refs/reclaimed | grep -q . || fail "no backup ref written"
+}
+
+# RC-2: an ignored user file is never mistaken for build output, whatever words its name has.
+test_ignored_user_files_hold_whatever_their_names() {
+  populate; make_repo
+  printf '*.xlsx\n*.pdf\n*.pyc\n*plan.md\nbuild\nbuild */\ndist/\nout/\n' >> "$R/.gitignore"
+  mkdir -p "$R/packages/web" "$R/target"; echo '{}' > "$R/packages/web/package.json"; echo src > "$R/target/README"
+  git -C "$R" add .gitignore packages target; git -C "$R" commit -q -m more-ignores; git -C "$R" push -q origin HEAD:refs/heads/main 2>/dev/null
+  git -C "$R" fetch -q origin
+  add_wt "$W/spaces";   echo numbers > "$W/spaces/Q3 target accounts.xlsx"
+  add_wt "$W/notes";    mkdir -p "$W/notes/notes"; echo plan > "$W/notes/notes/client build plan.md"
+  add_wt "$W/nested";   mkdir -p "$W/nested/docs/out"; echo signed > "$W/nested/docs/out/contract.pdf"
+  add_wt "$W/leaf";     echo mine > "$W/leaf/build"                   # a FILE named build
+  add_wt "$W/twowords"; mkdir -p "$W/twowords/build dist"; echo x > "$W/twowords/build dist/f.txt"
+  add_wt "$W/tracked";  echo numbers > "$W/tracked/target/handover.xlsx"    # inside a TRACKED target/
+  add_wt "$W/regen"                                                    # only real build output
+  mkdir -p "$W/regen/dist" "$W/regen/node_modules/p" "$W/regen/packages/web/dist" "$W/regen/src/__pycache__"
+  echo x > "$W/regen/dist/a.js"; echo x > "$W/regen/node_modules/p/i.js"
+  echo x > "$W/regen/packages/web/dist/b.js"; echo x > "$W/regen/src/__pycache__/m.pyc"
+  age "$HOME"
+  run scan
+  assert_grep 'SPARED	worktree	.*/spaces	.*ignored files would be lost: Q3 target accounts\.xlsx' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/notes	.*ignored files would be lost: notes/client build plan\.md' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/nested	.*ignored files would be lost: docs/out/' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/leaf	.*ignored files would be lost: build' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/twowords	.*ignored files would be lost: build dist/' "$ST/plan.tsv"
+  assert_grep 'SPARED	worktree	.*/tracked	.*ignored files would be lost: target/handover\.xlsx' "$ST/plan.tsv"
+  assert_grep 'WORKTREE	worktree	.*/regen	.*ignored build dirs removed with it: ' "$ST/plan.tsv"
+  run apply WORKTREE; assert_eq "$RC" 0 "apply exit"
+  assert_exists "$W/spaces/Q3 target accounts.xlsx"; assert_exists "$W/notes/notes/client build plan.md"
+  assert_exists "$W/nested/docs/out/contract.pdf"; assert_exists "$W/leaf/build"; assert_exists "$W/twowords/build dist/f.txt"
+  assert_exists "$W/tracked/target/handover.xlsx"
+  assert_missing "$W/regen"
+}
+
 # ---------- runner ----------
 ORIG_PATH="$PATH"
 REAL_GIT="$(command -v git)"

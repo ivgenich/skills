@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.0.1 — 2026-11-30
+
+Security release. Every fix below has a regression test in `tests/` that fails on 1.0.0.
+
+- **Private scratch folders and a trusted pdfjs.** The default scratch is now
+  `$TMPDIR/cv-tailor-<uid>`, created mode 0700; a scratch folder that is a symlink, belongs to
+  another account or that another account can write is refused (an explicit one) or replaced by a
+  new private folder (the default). `render.mjs` no longer reads a `.pdfjs-path` file or resolves
+  pdfjs through Node's ancestor `node_modules` search: it loads pdfjs only from `PDFJS_PATH`, the
+  folders beside the scripts, the user cache or `npm root -g`, and only when that copy and the
+  folders above it are owned by you or root and writable by no other account.
+  `install-deps.sh` refuses such a cache folder, and the master's staging folder is checked the
+  same way.
+- **The page is checked before Chrome prints it.** A new `scripts/pagecheck.py` refuses a CV page
+  holding script, frames, plugins, SVG or MathML, `<base>` or `<link>`, event-handler attributes,
+  `javascript:` or `file:` URLs, remote resources, CSS imports or a meta refresh; `render.mjs`
+  runs it first (exit 6) and `ship.py` runs it as its first step. Chrome then prints a copy whose
+  Content-Security-Policy allows no script and no network, with host-name resolution and proxying
+  disabled, and is stopped after 120 s.
+- **Fetching a job ad.** `fetchad.py` fetches https URLs on port 443 from a public host name only;
+  every address the name resolves to must be a public unicast address, the connection goes to the
+  address that was checked, and every redirect (at most 5) is checked again. A URL holding a
+  quote, `$`, backtick, bracket or similar character is refused. New `--url-file` reads the URL
+  from a file, so the skill never puts a URL into a shell command, and the skill no longer
+  suggests a `curl` command when a fetch fails. The Greenhouse API host is fixed to
+  `boards-api.greenhouse.io` or `boards-api.eu.greenhouse.io`.
+- **Hostile HTML cannot stall the fetch.** Pages are read with a new linear-time tokenizer
+  (`scripts/htmlscan.py`) instead of `html.parser` and regular expressions that slowed down
+  quadratically on malformed markup; JSON-LD is walked breadth first with node and script caps;
+  saved files and downloads are capped at 5 MB and a fetch at 90 s.
+- **`cvtext.py` (shared with job-scan)** refuses a DOCX whose XML is UTF-16 or UTF-32, declares an
+  encoding other than UTF-8 or holds a DTD in any encoding, and caps the member count (1000), a
+  part's size (5 MB) and the compression ratio; deeply nested XML is an error, not a traceback.
+- **File and folder names from the ad are built in code.** A new `scripts/jobpaths.py` turns the
+  ad's company and role into ASCII names (no path separators, no `..`, no leading `-` or `.`, 60
+  characters at most) and creates the job folder inside the CV folder. Phase 0 takes `ledger=`,
+  `cvs=`, `ad=`, counts and URLs only from the leading tokens of the argument line, never from
+  pasted ad text. `ship.py` refuses a PDF name outside that character set.
+- **The job-scan hand-off is held to job-scan's own files.** `handoff.py` runs `link_cmd` only when
+  it names the `jobscan.py` of a real job-scan install that no other account can change, and only
+  with a `--config-dir` / `--state-dir` that is a private job-scan folder of yours (and the one the
+  line's `ledger=` resolves from); the route URL must pass the same check as `fetchad.py`.
+
 ## 1.0.0 — 2026-11-29
 
 First public release, generalised from an earlier private version of the skill.

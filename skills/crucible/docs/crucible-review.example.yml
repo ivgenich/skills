@@ -1,62 +1,86 @@
 # Sample GitHub Actions workflow: run crucible on every pull request.
 # NOT active in this repository (it lives in docs/). To use it, copy it to
-# .github/workflows/crucible-review.yml in YOUR repository and add an
-# ANTHROPIC_API_KEY secret. Every run makes real model calls and costs money:
-# about $1.60-$2.10 measured for 2 reviewers x 1 validator on a 2-file change
-# (docs/example-report.md); cost grows with reviewers, validators and diff size.
+# .github/workflows/crucible-review.yml in YOUR repository, replace the all-zero
+# crucible commit sha below, and add an ANTHROPIC_API_KEY secret. Every run makes real
+# model calls and costs money: about $1.60-$2.10 measured for 2 reviewers x 1 validator
+# on a 2-file change (docs/example-report.md); cost grows with reviewers, validators and
+# diff size. Why each setting is here: docs/ci.md, "GitHub Actions".
 name: crucible review
 
+# pull_request, NEVER pull_request_target: that trigger runs with your secrets and a
+# write token on a branch anyone can open from a fork, and the model reads that branch.
+# Fork PRs get no secrets here, so their review fails (gate exits 2) instead.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
 
-permissions:
-  contents: read
-  security-events: write      # only for the SARIF upload step
+permissions: {}
 
 jobs:
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write      # only for the SARIF upload step
     steps:
       - name: Check out the PR head with full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0       # crucible needs the merge base
+          path: pr
+          fetch-depth: 0               # crucible needs the merge base and origin/<base>
+          persist-credentials: false   # nothing here pushes; keep the token off disk
 
-      - name: Check out crucible
-        uses: actions/checkout@v4
+      - name: Check out crucible at a pinned commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ivgenich/skills
-          path: .crucible
-          # pin a tag or commit sha here instead of the default branch
+          # REQUIRED: the full commit sha of the crucible release you reviewed, e.g. the
+          # commit the crucible-v1.0.1 tag points to. The all-zero placeholder fails the
+          # job on purpose; never use a branch name here.
+          ref: 0000000000000000000000000000000000000000
+          path: crucible
+          persist-credentials: false
 
-      - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
+      - name: Install Claude Code (exact version)
+        run: npm install -g @anthropic-ai/claude-code@2.1.332
 
       - name: Review
+        working-directory: pr
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           BASE: ${{ github.base_ref }}
+          PLUGIN: ${{ github.workspace }}/crucible/skills/crucible
+          CRUCIBLE_STRICT_BASH: "1"    # the plugin hook checks every Bash command
         run: |
-          git fetch --no-tags origin "$BASE"
+          CRUCIBLE="$PLUGIN/skills/crucible/scripts/crucible.py"
           claude -p "/crucible:crucible 4x2 origin/$BASE...HEAD --format sarif" \
-            --plugin-dir .crucible/skills/crucible \
+            --plugin-dir "$PLUGIN" \
+            --setting-sources user --strict-mcp-config \
             --output-format json \
-            --allowedTools "Bash(git *)" "Bash(python3 *)" Read Grep Glob Agent \
-            > crucible-result.json
+            --allowedTools "Bash(python3 $CRUCIBLE *)" \
+              "Bash(git diff *)" "Bash(git show *)" "Bash(git log *)" "Bash(git blame *)" \
+              "Bash(git grep *)" "Bash(git ls-files *)" "Bash(git cat-file *)" \
+              "Bash(git rev-parse *)" "Bash(git merge-base *)" \
+              Read Grep Glob Agent \
+            > "$RUNNER_TEMP/crucible-result.json"
 
       - name: Extract SARIF
         if: always()
-        run: python3 .crucible/skills/crucible/skills/crucible/scripts/crucible.py sarif crucible-result.json > crucible.sarif
+        run: >-
+          python3 crucible/skills/crucible/skills/crucible/scripts/crucible.py
+          sarif "$RUNNER_TEMP/crucible-result.json" > "$RUNNER_TEMP/crucible.sarif"
 
       - name: Upload SARIF to code scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
         with:
-          sarif_file: crucible.sarif
+          sarif_file: ${{ runner.temp }}/crucible.sarif
           category: crucible
+          checkout_path: ${{ github.workspace }}/pr
 
       - name: Fail the job if an S0 finding survived
-        run: python3 .crucible/skills/crucible/skills/crucible/scripts/crucible.py gate crucible-result.json
+        run: >-
+          python3 crucible/skills/crucible/skills/crucible/scripts/crucible.py
+          gate "$RUNNER_TEMP/crucible-result.json"

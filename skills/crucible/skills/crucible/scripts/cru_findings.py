@@ -32,17 +32,23 @@ def canonical_path(raw: str, scope_paths, repo: str | None = None) -> str | None
     Agents return absolute, relative, `./`-prefixed and backslash forms of one
     file. Exact match first, then the scope path sharing the longest run of
     trailing path components (unique winner only). A path outside the scope
-    that exists in the repo is returned as-is (an agent read it unprompted).
+    that exists in the repo as a regular file, reached without a symlink, is
+    returned as-is (an agent read it unprompted). A `..` component is refused
+    outright: it names something outside the repository, or a path the agent
+    did not take from the scope list.
     """
     if not raw:
         return None
     p = raw.strip().replace("\\", "/")
     if repo:
-        root = repo.rstrip("/") + "/"
-        if p.startswith(root):
-            p = p[len(root):]
+        for root in {repo.rstrip("/") + "/", os.path.realpath(repo).rstrip("/") + "/"}:
+            if p.startswith(root):
+                p = p[len(root):]
+                break
     while p.startswith("./"):
         p = p[2:]
+    if ".." in p.split("/"):
+        return None
     scope = list(scope_paths)
     if p in scope:
         return p
@@ -59,8 +65,10 @@ def canonical_path(raw: str, scope_paths, repo: str | None = None) -> str | None
             tie = True
     if best and not tie:
         return best
-    if repo and os.path.isfile(os.path.join(repo, p.lstrip("/"))):
-        return p.lstrip("/")
+    rel = p.lstrip("/")
+    full = cru_git.safe_worktree_path(repo, rel) if repo else None
+    if full and os.path.isfile(full):
+        return rel
     return None
 
 
@@ -126,6 +134,10 @@ def anchor(state: dict, candidates: list) -> tuple[list, list]:
             if f and f["status"] == "D":
                 kept.append({**c, "path": path, "line": 0, "anchor": "deleted-file"})
                 continue
+        if source == "worktree" and cru_git.safe_worktree_path(repo, path) is None:
+            dropped.append({**c, "path": path,
+                            "drop": "symlink or outside the repository (not followed)"})
+            continue
         if path not in cache:
             cache[path] = cru_git.read_text(repo, path, source)
         content = cache[path]
@@ -393,7 +405,7 @@ def verify(state: dict, findings: list) -> dict:
                      f"the review; re-verified findings against the working tree.")
     fp = state["fingerprint"]
     for path, sha in fp.items():
-        now = cru_git.file_sha(os.path.join(repo, path))
+        now = cru_git.worktree_sha(repo, path)
         if now is None and sha != "deleted":
             result["vanished"].append(path)
         elif now is not None and now != sha:

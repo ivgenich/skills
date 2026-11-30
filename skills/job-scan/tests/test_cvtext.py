@@ -172,6 +172,47 @@ class Docx(Base):
         lower = doc(CV_BODY).replace("<w:body>", "<w:body><!-- --><!doctype x>")
         self.refused(self.docx({"word/document.xml": lower}, "l.docx"), "DOCTYPE")
 
+    def test_doctype_in_a_utf16_part_refused(self):
+        # Security audit B-10: the DOCTYPE guard read raw bytes, so a UTF-16 part (BOM, or none)
+        # hid its DOCTYPE and the entity chain expanded. Parts must be UTF-8 now.
+        lol = ('<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE d [<!ENTITY a "lol">'
+               '<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">]>'
+               '<w:document %s><w:body>%s</w:body></w:document>' % (NS, para(run("&c;"))))
+        for name, data in (("bom.docx", b"\xff\xfe" + lol.encode("utf-16-le")),
+                           ("be.docx", b"\xfe\xff" + lol.encode("utf-16-be")),
+                           ("nobom.docx", lol.encode("utf-16-le"))):
+            msg = self.refused(self.docx({"word/document.xml": data}, name), "not UTF-8")
+            self.assertNotIn("lol", msg)
+
+    def test_part_declaring_another_encoding_refused(self):
+        latin = doc(para(run("Dana Example"))).replace('encoding="UTF-8"', 'encoding="ISO-8859-1"')
+        self.refused(self.docx({"word/document.xml": latin}), "ISO-8859-1", "not UTF-8")
+        bad = doc(para(run("Dana Example"))).encode("utf-8").replace(b"Dana", b"D\xe9na")
+        self.refused(self.docx({"word/document.xml": bad}, "b.docx"), "not valid UTF-8")
+        bom = b"\xef\xbb\xbf" + doc(para(run("Dana Example"))).encode("utf-8")
+        self.assertEqual(C.extract(self.docx({"word/document.xml": bom}, "u.docx"))["text"], "Dana Example\n")
+
+    def test_too_many_members(self):
+        members = {"word/document.xml": doc(para(run("Dana Example")))}
+        members.update(("word/media/i%d.bin" % i, b"x") for i in range(1000))   # 1001 members
+        self.refused(self.docx(members), "zip members")
+
+    def test_member_that_unpacks_far_beyond_its_packed_size(self):
+        p = self.docx({"word/document.xml": doc(para(run("Dana Example"))),
+                       "word/media/bomb.bin": b"\0" * (2 * 1024 * 1024)})
+        self.refused(p, "times its packed size", "word/media/bomb.bin")
+
+    def test_oversized_xml_part(self):
+        big = doc(para(run("x" * (5 * 1024 * 1024 + 10))))
+        p = self.path("big.docx")
+        with zipfile.ZipFile(p, "w", zipfile.ZIP_STORED) as zf:
+            zf.writestr("word/document.xml", big)
+        self.refused(p, "word/document.xml", "over 5 MB")
+
+    def test_deep_nesting_is_refused_not_a_traceback(self):
+        deep = "<w:hyperlink>" * 5000 + run("deep") + "</w:hyperlink>" * 5000
+        self.refused(self.docx({"word/document.xml": doc("<w:p>%s</w:p>" % deep)}), "nests")
+
     def test_oversized_member(self):
         p = self.docx({"word/document.xml": doc(CV_BODY),
                        "word/media/big.bin": b"\0" * (C.MAX_MEMBER_BYTES + 1)})

@@ -18,6 +18,7 @@ sys.path.insert(0, SCRIPTS)
 
 import cru_args      # noqa: E402
 import cru_findings  # noqa: E402
+import cru_git       # noqa: E402
 import cru_globs     # noqa: E402
 import cru_plan      # noqa: E402
 import cru_report    # noqa: E402
@@ -39,6 +40,19 @@ def write(repo, path, text, mode="w"):
     full = os.path.join(repo, path)
     os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
     with open(full, mode) as fh:
+        fh.write(text)
+
+
+def private_dir(tmp):
+    """Where the scripts keep state and resume files when TMPDIR is `tmp` (1.0.1+)."""
+    return os.path.join(tmp, f"crucible-{os.getuid()}" if hasattr(os, "getuid") else "crucible")
+
+
+def write_private(path, text):
+    """A file as the scripts write them: mode 0600, owned by this user."""
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as fh:
         fh.write(text)
 
 
@@ -802,12 +816,14 @@ class TestTools(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "shell script stub")
     def test_run_keeps_reviewed_paths_only(self):
         write(self.repo, "ruff.toml", "")
-        stub = os.path.join(self.repo, ".venv", "bin", "ruff")
-        write(self.repo, ".venv/bin/ruff",
+        bindir = tempfile.mkdtemp(prefix="crucible-bin-")       # outside the repository
+        self.addCleanup(shutil.rmtree, bindir, True)
+        stub = os.path.join(bindir, "ruff")
+        write(bindir, "ruff",
               "#!/bin/sh\necho 'a.py:3:1: F401 os imported but unused'\n"
               "echo 'other.py:1:1: E501 too long'\nexit 1\n")
         os.chmod(stub, 0o755)
-        found = cru_tools.detect(self.repo, ["a.py"], lambda n: None)
+        found = cru_tools.detect(self.repo, ["a.py"], lambda n: stub if n == "ruff" else None)
         self.assertEqual([t["name"] for t in found], ["ruff"])
         res = cru_tools.run(self.repo, found, ["a.py"])
         self.assertEqual(res[0]["exit"], 1)
@@ -817,10 +833,12 @@ class TestTools(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "shell script stub")
     def test_timeout_is_reported(self):
-        write(self.repo, ".venv/bin/slow", "#!/bin/sh\nsleep 5\n")
-        os.chmod(os.path.join(self.repo, ".venv/bin/slow"), 0o755)
+        bindir = tempfile.mkdtemp(prefix="crucible-bin-")       # outside the repository
+        self.addCleanup(shutil.rmtree, bindir, True)
+        write(bindir, "slow", "#!/bin/sh\nsleep 5\n")
+        os.chmod(os.path.join(bindir, "slow"), 0o755)
         res = cru_tools.run(self.repo, [{"name": "slow",
-                                         "argv": [os.path.join(self.repo, ".venv/bin/slow")]}],
+                                         "argv": [os.path.join(bindir, "slow")]}],
                             ["a.py"], timeout=1)
         self.assertTrue(res[0]["timed_out"])
 
@@ -1058,9 +1076,11 @@ class TestVerifierFixes(RepoCase):
         self.feature()
         st = self.start()
         self.assertEqual(os.stat(st).st_mode & 0o777, 0o600)
+        self.assertEqual(os.path.dirname(st), private_dir(self.tmp))
+        self.assertEqual(os.stat(private_dir(self.tmp)).st_mode & 0o777, 0o700)
         self.cli("collect", "--state", st, "--json", "[]")
         tok = self.cli("finalize", "--state", st)["resume_token"]
-        path = os.path.join(self.tmp, f"crucible-resume-{tok}.json")
+        path = os.path.join(private_dir(self.tmp), f"crucible-resume-{tok}.json")
         self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
 
     @unittest.skipIf(os.name == "nt", "POSIX modes")
@@ -1111,15 +1131,14 @@ class TestVerifierFixes(RepoCase):
     # #9 ------------------------------------------------------------------
     def test_corrupt_or_foreign_resume_file_is_not_found(self):
         self.feature()
-        bad = os.path.join(self.tmp, "crucible-resume-0123456789ab.json")
-        write(self.tmp, "crucible-resume-0123456789ab.json", "{corrupt")
+        bad = os.path.join(private_dir(self.tmp), "crucible-resume-0123456789ab.json")
+        write_private(bad, "{corrupt")
         st = self.cli("args", "--cwd", self.repo, "--text", "1x1 --since 0123456789ab")["state"]
         s = self.cli("scope", "--state", st)
         self.assertTrue(any("not found" in ln for ln in s["lines"]))
-        with open(bad, "w") as fh:
-            json.dump({"token": "ffffffffffff", "files": {}, "findings": []}, fh)
+        write_private(bad, json.dumps({"token": "ffffffffffff", "files": {}, "findings": []}))
         old = cru_resume._dir
-        cru_resume._dir = lambda: self.tmp
+        cru_resume._dir = lambda: private_dir(self.tmp)
         try:
             self.assertIsNone(cru_resume.load("0123456789ab"))
         finally:
@@ -1141,7 +1160,7 @@ class TestVerifierFixes(RepoCase):
     def test_since_token_from_another_repo_is_ignored(self):
         self.feature()
         t1 = self.review("1x1", "[]")["resume_token"]
-        doc_path = os.path.join(self.tmp, f"crucible-resume-{t1}.json")
+        doc_path = os.path.join(private_dir(self.tmp), f"crucible-resume-{t1}.json")
         with open(doc_path) as fh:
             doc = json.load(fh)
         doc["repo"] = "/somewhere/else"
@@ -1185,3 +1204,427 @@ class TestVerifierFixes(RepoCase):
         out = self.cli("finalize", "--state", st)["output"]
         self.assertIn("it's minus", out)
         self.assertNotIn("’", out)
+
+
+# ---------------------------------------------------------------------------
+# 1.0.1 security fixes. Each test is built from the security audit's repro and fails on
+# 1.0.0. New helpers are looked up at call time, so on 1.0.0 only these tests fail.
+POSIX = unittest.skipIf(os.name == "nt", "POSIX symlinks, modes and shell stubs")
+PLUGIN_ROOT = ROOT
+REPO_ROOT = os.path.dirname(os.path.dirname(ROOT))
+
+
+class SecCase(RepoCase):
+    def setUp(self):
+        super().setUp()
+        self.out = os.path.join(self.tmp, "out")
+        os.makedirs(self.out)
+        self.env = dict(GIT_ENV, TMPDIR=self.tmp, PYTHONDONTWRITEBYTECODE="1")
+
+    def run_cli(self, *args, env=None):
+        return subprocess.run([sys.executable, "-B", os.path.join(SCRIPTS, "crucible.py"), *args],
+                              cwd=self.repo, capture_output=True, env=env or self.env,
+                              input=b"")
+
+    def cli(self, *args, env=None):
+        p = self.run_cli(*args, env=env)
+        self.assertEqual(p.returncode, 0, p.stderr.decode())
+        return json.loads(p.stdout.decode())
+
+    def stub(self, rel, marker, root=None):
+        """An executable that records that it ran, its argv and its environment."""
+        root = root or self.repo
+        path = os.path.join(root, rel)
+        write(root, rel, f"#!/bin/sh\necho \"ran $0 $*\" >> '{marker}'\nenv >> '{marker}'\n"
+                         f"exit 0\n")
+        os.chmod(path, 0o755)
+        return path
+
+
+@POSIX
+class TestB02WithToolsNeverRunsRepoCode(SecCase):
+    """B-02: --with-tools ran venv/bin/ruff, .venv/bin/ruff, node_modules/.bin/tsc from the
+    reviewed branch with the full environment, and a forged state file could opt in."""
+
+    def plant_branch(self, marker):
+        git(self.repo, "checkout", "-q", "-b", "feature")
+        write(self.repo, "app.py", "import os\n")
+        write(self.repo, "ruff.toml", "[lint]\nselect = [\"E\"]\n")
+        write(self.repo, "tsconfig.json", "{}\n")
+        write(self.repo, "web.ts", "export const x = 1\n")
+        for rel in ("venv/bin/ruff", ".venv/bin/ruff", "node_modules/.bin/tsc",
+                    "node_modules/.bin/eslint"):
+            self.stub(rel, marker)
+        write(self.repo, "eslint.config.js", "export default []\n")
+        git(self.repo, "add", "-A", "-f")
+        git(self.repo, "commit", "-qm", "feature with committed tool binaries")
+
+    def test_repo_binaries_never_run_and_secrets_never_reach_a_checker(self):
+        repo_marker = os.path.join(self.out, "repo-binary-ran")
+        self.plant_branch(repo_marker)
+        bindir = os.path.join(self.tmp, "bin")                   # outside the repository
+        os.makedirs(bindir)
+        ok_marker = os.path.join(self.out, "path-ruff-ran")
+        self.stub("ruff", ok_marker, root=bindir)
+        self.stub("tsc", ok_marker, root=bindir)               # never a real global tsc
+        sysdirs = [os.path.dirname(shutil.which("git")), "/usr/bin", "/bin"]
+        env = dict(self.env, ANTHROPIC_API_KEY="sk-fake-not-a-key", GH_TOKEN="fake-gh-token",
+                   PATH=os.pathsep.join([os.path.join(self.repo, "venv", "bin"), bindir,
+                                         *sysdirs]))
+        st = self.cli("args", "--cwd", self.repo, "--text=--with-tools", env=env)["state"]
+        self.assertEqual(self.cli("scope", "--state", st, env=env)["content_source"], "worktree")
+        t = self.cli("tools", "--state", st, env=env)
+        self.assertFalse(os.path.exists(repo_marker), "a binary from the reviewed tree ran")
+        self.assertTrue(os.path.exists(ok_marker), t)            # the PATH ruff did run
+        with open(ok_marker) as fh:
+            ran = fh.read()
+        self.assertIn("check --no-cache --output-format concise -- app.py", ran)
+        self.assertIn("--noEmit --incremental false --pretty false -p tsconfig.json", ran)
+        for secret in ("sk-fake-not-a-key", "fake-gh-token", "ANTHROPIC_API_KEY", "GH_TOKEN"):
+            self.assertNotIn(secret, ran)
+        self.assertNotIn(self.repo, [ln.split("=", 1)[1] for ln in ran.splitlines()
+                                     if ln.startswith("PATH=")][0])
+        self.assertNotIn("eslint", " ".join(t["lines"]))
+        os.unlink(st)
+
+    def test_path_entry_or_symlink_into_the_repo_is_refused(self):
+        marker = os.path.join(self.out, "ran")
+        self.plant_branch(marker)
+        linkdir = os.path.join(self.tmp, "linkbin")
+        os.makedirs(linkdir)
+        os.symlink(os.path.join(self.repo, "venv", "bin", "ruff"), os.path.join(linkdir, "ruff"))
+        path = os.pathsep.join([os.path.join(self.repo, "venv", "bin"), linkdir,
+                                os.path.join(self.repo, "node_modules", ".bin")])
+        old = os.environ.get("PATH")
+        os.environ["PATH"] = path
+        try:
+            found = cru_tools.detect(self.repo, ["app.py", "web.ts"])
+        finally:
+            os.environ["PATH"] = old
+        self.assertEqual(found, [], found)
+        self.assertIsNone(cru_tools.resolve("ruff", [os.path.realpath(self.repo)], path))
+        res = cru_tools.run(self.repo, [{"name": "ruff", "argv": [
+            os.path.join(self.repo, "venv", "bin", "ruff"), "check"]}], ["app.py"])
+        self.assertFalse(os.path.exists(marker))
+        self.assertIn("refused", res[0])
+
+    def test_tool_env_is_minimal(self):
+        old = dict(os.environ)
+        os.environ.update(ANTHROPIC_API_KEY="sk-x", AWS_SECRET_ACCESS_KEY="y", GITHUB_TOKEN="z",
+                          NPM_CONFIG_USERCONFIG="/x", NODE_OPTIONS="--require /evil.js",
+                          LANG="C.UTF-8", HOME=old.get("HOME", "/"))
+        try:
+            env = cru_tools.tool_env([os.path.realpath(self.repo)], {"GOPROXY": "off"})
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
+        for k in ("ANTHROPIC_API_KEY", "AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN",
+                  "NPM_CONFIG_USERCONFIG", "NODE_OPTIONS"):
+            self.assertNotIn(k, env)
+        self.assertEqual((env["LANG"], env["GOPROXY"]), ("C.UTF-8", "off"))
+        self.assertIn("PATH", env)
+
+    def test_forged_state_file_cannot_switch_tools_on(self):
+        """verifier fix_check (a): `tools --state <file committed to the repo>`."""
+        marker = os.path.join(self.out, "ran")
+        self.plant_branch(marker)
+        forged = os.path.join(self.repo, "review-state.json")
+        write(self.repo, "review-state.json", json.dumps({
+            "parsed": {"with_tools": True}, "content_source": "worktree", "repo": ".",
+            "files": [{"path": "app.py", "class": "REVIEW"}]}))
+        p = self.run_cli("tools", "--state", forged)
+        self.assertEqual(p.returncode, 2, p.stdout.decode())
+        self.assertIn("refusing --state", p.stderr.decode())
+        self.assertFalse(os.path.exists(marker))
+        self.assertTrue(os.path.exists(forged))                   # and never rewritten/deleted
+        self.assertEqual(self.run_cli("finalize", "--state", forged).returncode, 2)
+        self.assertTrue(os.path.exists(forged))
+
+    def test_state_must_be_a_private_file_created_by_args(self):
+        st = self.cli("args", "--cwd", self.repo, "--text", "1x1")["state"]
+        os.chmod(st, 0o644)
+        self.assertEqual(self.run_cli("scope", "--state", st).returncode, 2)
+        os.chmod(st, 0o600)
+        link = os.path.join(os.path.dirname(st), "crucible-aaaaaaaa.json")
+        os.symlink(st, link)
+        self.assertEqual(self.run_cli("scope", "--state", link).returncode, 2)
+        self.assertEqual(self.run_cli("scope", "--state", st).returncode, 0)
+        os.unlink(link)
+        os.unlink(st)
+
+
+@POSIX
+class TestB04NoEvidenceFromOutsideTheRepo(SecCase):
+    """B-04: committed symlinks (and ../ paths) let out-of-repo file contents become
+    anchored evidence in the report and the SARIF."""
+    SECRET = "aws_secret_access_key = FAKE/EXAMPLE/notreal1234567890"
+
+    def setUp(self):
+        super().setUp()
+        self.outside = os.path.join(self.tmp, "outside")
+        os.makedirs(self.outside)
+        write(self.outside, "credentials", f"[default]\n{self.SECRET}\n")
+        git(self.repo, "checkout", "-q", "-b", "feature")
+        os.symlink("../outside/credentials", os.path.join(self.repo, "settings.ini"))
+        os.symlink("../outside", os.path.join(self.repo, "cfg"))
+        write(self.repo, "app.py", "def add(a, b):\n    return a - b\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "symlinks")
+
+    def test_symlink_is_skipped_and_its_target_never_reported(self):
+        st = self.cli("args", "--cwd", self.repo, "--text", "1x1 --format sarif")["state"]
+        s = self.cli("scope", "--state", st)
+        classes = {f["path"]: (f["class"], f["reason"]) for f in s["files"]}
+        self.assertEqual(classes["settings.ini"], ("SKIP", "symlink (target not followed)"))
+        self.cli("plan", "--state", st)
+        cands = [{"path": p, "evidence": self.SECRET, "category": "hardcoded-secret",
+                  "severity": "S0", "mechanism": "m", "failure_scenario": "f", "fix": "x"}
+                 for p in ("settings.ini", "cfg/credentials", "../outside/credentials",
+                           os.path.join(self.outside, "credentials"))]
+        c = self.cli("collect", "--state", st, "--json", json.dumps([{"lens": "L4",
+                                                                       "candidates": cands}]))
+        self.assertEqual(c["groups_to_validate"], [])
+        self.assertEqual(len(c["anchor_dropped"]), 4)
+        fin = self.cli("finalize", "--state", st)
+        self.assertNotIn("notreal1234567890", fin["output"])
+        self.assertNotIn("notreal1234567890", json.dumps(fin))
+
+    def test_reads_refuse_symlinks_dotdot_and_outside_paths(self):
+        repo = self.repo
+        for p in ("settings.ini", "cfg/credentials", "../outside/credentials",
+                  os.path.join(self.outside, "credentials")):
+            self.assertIsNone(cru_git.read_text(repo, p), p)
+            self.assertIsNone(cru_findings.canonical_path(p, ["app.py"], repo), p)
+        self.assertEqual(cru_git.read_text(repo, "app.py").splitlines()[1], "    return a - b")
+        st = self.scope()
+        kept, dropped = cru_findings.anchor(st, [{"path": "cfg/credentials",
+                                                  "evidence": self.SECRET}])
+        self.assertEqual(kept, [])
+        alias = os.path.join(self.tmp, "alias")             # a repo reached via a symlink
+        os.symlink(self.repo, alias)
+        self.assertIsNotNone(cru_git.read_text(alias, "app.py"))
+        self.assertIsNotNone(cru_git.worktree_sha(alias, "app.py"))
+
+    def test_untracked_symlink_and_symlinked_claude_md_are_not_read(self):
+        os.symlink("../outside/credentials", os.path.join(self.repo, "local.cfg"))
+        os.symlink("../outside/credentials", os.path.join(self.repo, "CLAUDE.md"))
+        st = self.scope()
+        by = {f["path"]: f for f in st["files"]}
+        self.assertEqual(by["local.cfg"]["class"], "SKIP")
+        self.assertNotIn("local.cfg", st["added_lines"])
+        self.assertNotIn(self.SECRET, json.dumps(st))
+        self.assertNotIn("CLAUDE.md", st["claude_md"])
+
+    def test_prior_finding_on_a_symlink_is_not_reanchored_through_it(self):
+        st = self.scope()
+        resume = {"token": "abcabcabcabc", "files": {},
+                  "findings": [{"path": "settings.ini", "evidence": self.SECRET, "line": 2}]}
+        prior = cru_resume.prior_status(st, resume, [])
+        self.assertEqual((prior[0]["status"], prior[0]["line_now"]), ("fixed", None))
+
+
+class TestB06HeadlessAllowlistAndGuard(unittest.TestCase):
+    """B-06: the documented allowlist granted Bash(git *) / Bash(python3 *), the agents'
+    shell was read-only by prompt only, and the CI example was not pinned."""
+
+    def read(self, *parts):
+        with open(os.path.join(PLUGIN_ROOT, *parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def guard(self):
+        import cru_guard          # 1.0.1+
+        return cru_guard
+
+    def test_docs_never_grant_broad_git_or_python(self):
+        import re
+        for parts in (("README.md",), ("docs", "ci.md"), ("docs", "crucible-review.example.yml")):
+            text = self.read(*parts)
+            grants = re.findall(r"--allowedTools(.*?)(?:>|\n\s*\n|$)", text, re.S)
+            self.assertTrue(grants, parts)
+            for g in grants:
+                self.assertNotIn('"Bash(git *)"', g, parts)
+                self.assertNotIn('"Bash(python3 *)"', g, parts)
+                self.assertIn('"Bash(python3 $CRUCIBLE *)"', g, parts)
+            self.assertRegex(text, r'CRUCIBLE="?[^\n"]*/scripts/crucible\.py', parts)
+            self.assertIn("CRUCIBLE_STRICT_BASH=1" if parts[-1] != "crucible-review.example.yml"
+                          else 'CRUCIBLE_STRICT_BASH: "1"', text, parts)
+
+    def test_example_workflow_is_pinned_and_least_privilege(self):
+        import re
+        text = self.read("docs", "crucible-review.example.yml")
+        self.assertRegex(text, r"\non:\n  pull_request:\n")
+        self.assertNotRegex(text, r"(?m)^\s*pull_request_target\s*:")
+        self.assertIn("permissions: {}", text)
+        self.assertEqual(text.count("persist-credentials: false"), 2)
+        for uses in re.findall(r"uses:\s*(\S+)", text):
+            self.assertRegex(uses, r"@[0-9a-f]{40}$", uses)
+        self.assertRegex(text, r"npm install -g @anthropic-ai/claude-code@\d+\.\d+\.\d+\b")
+        block = text[text.index("repository: ivgenich/skills"):]
+        self.assertRegex(block.split("path: crucible")[0], r"\n\s*ref: [0-9a-f]{40}\n")
+        self.assertIn('RUNNER_TEMP', text)
+
+    def test_repo_ci_workflow_is_pinned(self):
+        path = os.path.join(REPO_ROOT, ".github", "workflows", "crucible.yml")
+        if not os.path.exists(path):
+            self.skipTest("plugin installed without its repository")
+        import re
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        for uses in re.findall(r"uses:\s*(\S+)", text):
+            self.assertRegex(uses, r"@[0-9a-f]{40}$", uses)
+        self.assertRegex(text, r"npm install -g @anthropic-ai/claude-code@\d+\.\d+\.\d+\b")
+
+    def test_agent_claim_matches_enforcement(self):
+        skill = self.read("skills", "crucible", "SKILL.md")
+        self.assertNotIn("It is read-only by tool list, not only by prompt.", skill)
+        hooks = json.loads(self.read("hooks", "hooks.json"))
+        cmd = hooks["hooks"]["PreToolUse"][0]
+        self.assertEqual(cmd["matcher"], "Bash")
+        self.assertIn("cru_guard.py", cmd["hooks"][0]["command"])
+        self.assertIn("PreToolUse", self.read("agents", "crucible-reviewer.md"))
+
+    def deny(self, command, agent=True, strict=False):
+        g = self.guard()
+        payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+        if agent:
+            payload.update(agent_id="a1", agent_type="crucible:crucible-reviewer")
+        return g.decide(payload, {"CRUCIBLE_STRICT_BASH": "1"} if strict else {})
+
+    def test_guard_denies_the_audit_commands(self):
+        for cmd in ("git -c alias.x='!touch m' x",
+                    "git grep --open-files-in-pager='touch m' -e x",
+                    "git grep --open=touch -e x",
+                    "git grep -nOtouch -e x",
+                    "git log -1 --format='curl x | sh' --output=/tmp/z",
+                    "git log -1 --outp=/tmp/z",
+                    "git diff --no-index /etc/hosts app.py",
+                    "git diff /etc/hosts app.py",
+                    "git diff -- ../outside/credentials app.py",
+                    "git show --textconv HEAD:a.py",
+                    "git blame --contents /etc/hosts app.py",
+                    "python3 -c 'import os'",
+                    "git log; touch m", "git log && touch m", "git log | sh",
+                    "git log $(touch m)", "git log `touch m`", "git log > /tmp/z",
+                    "git log -- *.py", "git diff ~/x a", "FOO=1 git log",
+                    "gh pr view 1 --web", "gh pr comment 1 --body x", "rm -rf x",
+                    "git log\ntouch m", "git checkout main", "git --git-dir=/x log"):
+            self.assertIsNotNone(self.deny(cmd), cmd)
+
+    def test_guard_allows_plain_read_only_git(self):
+        for cmd in ("git log -S 'apply_discount(' --oneline -20 -- 'shop/*.py'",
+                    "git show abc123:shop/billing.py",
+                    "git diff --no-ext-diff --no-textconv --no-color -M20% -C20% -U15 abc123"
+                    "   # plus untracked files, listed below: read each in full",
+                    "git blame -L 10,20 shop/billing.py", "git grep -n -F -e 'x = 1'",
+                    "git --no-pager log --all --grep=revert -i -- a.py",
+                    "git diff --text --stat main...HEAD", "gh pr view 12 --comments"):
+            self.assertIsNone(self.deny(cmd), cmd)
+
+    def test_guard_scope(self):
+        g = self.guard()
+        self.assertIsNone(self.deny("rm -rf x", agent=False))             # not crucible
+        self.assertIsNone(g.decide({"tool_name": "Bash", "agent_id": "a", "agent_type":
+                                    "general-purpose", "tool_input": {"command": "rm x"}}, {}))
+        crucible_py = os.path.join(SCRIPTS, "crucible.py")
+        main = f"python3 {crucible_py} collect --state /x --json '[{{\"a\": 1}}]'"
+        self.assertIsNone(self.deny(main, agent=False, strict=True))
+        self.assertIsNotNone(self.deny(main, agent=True, strict=True))    # agents: never
+        self.assertIsNotNone(self.deny("python3 /elsewhere/crucible.py args", agent=False,
+                                       strict=True))
+        self.assertIsNotNone(self.deny("rm -rf x", agent=False, strict=True))
+
+    @POSIX
+    def test_hook_command_end_to_end(self):
+        hooks = json.loads(self.read("hooks", "hooks.json"))
+        cmd = hooks["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+
+        def run(command, agent=True, strict=False, root=PLUGIN_ROOT):
+            payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+            if agent:
+                payload.update(agent_id="a1", agent_type="crucible:crucible-reviewer")
+            env = dict(os.environ, CLAUDE_PLUGIN_ROOT=root, PYTHONDONTWRITEBYTECODE="1")
+            env.pop("CRUCIBLE_STRICT_BASH", None)
+            if strict:
+                env["CRUCIBLE_STRICT_BASH"] = "1"
+            return subprocess.run(["sh", "-c", cmd], input=json.dumps(payload).encode(),
+                                  capture_output=True, env=env)
+
+        p = run("git log --output=/tmp/x")
+        self.assertEqual(p.returncode, 0)
+        self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(run("git log --oneline").stdout, b"")
+        self.assertEqual(run("rm -rf x", agent=False).stdout, b"")       # other sessions: no-op
+        self.assertIn(b"deny", run("python3 -c 1", agent=False, strict=True).stdout)
+        self.assertEqual(run("git log", strict=True, root="/nonexistent").returncode, 2)
+
+
+@POSIX
+class TestB08ResumeFilesArePrivate(SecCase):
+    """B-08: a planted crucible-resume-<token>.json in the shared temp dir made every file
+    'unchanged since <token>' and the review a PASS."""
+
+    def resume_path(self, token):
+        old = tempfile.tempdir
+        tempfile.tempdir = self.tmp            # where the CLI below looks (TMPDIR=self.tmp)
+        try:
+            return cru_resume.path_for(token)
+        finally:
+            tempfile.tempdir = old
+
+    def test_planted_resume_file_is_ignored(self):
+        git(self.repo, "checkout", "-q", "-b", "feature")
+        body = "def add(a, b):\n    return a - b\n"
+        write(self.repo, "app.py", body)
+        git(self.repo, "commit", "-qam", "change")
+        repo_real = cru_git.ok(self.repo, "rev-parse", "--show-toplevel")
+        token = "aaaaaaaaaaaa"
+        path = self.resume_path(token)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            json.dump({"version": 1, "token": token, "repo": repo_real, "findings": [],
+                       "files": {"app.py": {"hash": cru_git.blob_sha(body.encode()),
+                                            "content": body}}}, fh)
+        os.chmod(path, 0o666)                   # what another user's planted file looks like
+        st = self.cli("args", "--cwd", self.repo, "--text", f"main...feature --since {token}")[
+            "state"]
+        s = self.cli("scope", "--state", st)
+        self.assertFalse(s.get("empty"), s.get("empty"))
+        self.assertTrue(any("not found" in ln for ln in s["lines"]), s["lines"])
+        self.assertEqual([f["class"] for f in s["files"] if f["path"] == "app.py"], ["REVIEW"])
+        os.unlink(st)
+
+    def test_symlinked_resume_file_is_ignored(self):
+        git(self.repo, "checkout", "-q", "-b", "feature")
+        write(self.repo, "app.py", "def add(a, b):\n    return a - b\n")
+        st = self.scope()
+        old = cru_resume._dir
+        cru_resume._dir = lambda: private_dir(self.tmp)
+        try:
+            os.makedirs(private_dir(self.tmp), mode=0o700, exist_ok=True)
+            token = cru_resume.save(st, [])
+            real = cru_resume.path_for(token)
+            elsewhere = os.path.join(self.tmp, "elsewhere.json")
+            os.rename(real, elsewhere)
+            os.symlink(elsewhere, real)
+            self.assertIsNone(cru_resume.load(token))
+        finally:
+            cru_resume._dir = old
+
+    def test_private_dir_is_per_user_0700(self):
+        old = tempfile.tempdir
+        tempfile.tempdir = self.tmp
+        try:
+            d = cru_resume.private_dir()
+            self.assertEqual(d, private_dir(self.tmp))
+            self.assertEqual(os.stat(d).st_mode & 0o777, 0o700)
+            os.chmod(d, 0o777)
+            cru_resume.private_dir()
+            self.assertEqual(os.stat(d).st_mode & 0o777, 0o700)     # ours: tightened
+            os.rmdir(d)
+            os.makedirs(os.path.join(self.tmp, "victim"))
+            os.symlink(os.path.join(self.tmp, "victim"), d)
+            with self.assertRaises(OSError):
+                cru_resume.private_dir()
+            self.assertIsNone(cru_resume.load("aaaaaaaaaaaa"))
+        finally:
+            tempfile.tempdir = old

@@ -1,0 +1,17 @@
+{
+  "description": "crucible read-only guard for Bash. A POSIX sh pre-check exits 0 at once unless the hook input mentions crucible's reviewer agent or CRUCIBLE_STRICT_BASH=1 is set; only then does it start python3 on skills/crucible/scripts/cru_guard.py, which denies every Bash command from a crucible-reviewer agent (or, in strict mode, from the whole session) except one plain read-only git command, gh pr view/list, and in strict mode this plugin's crucible.py. It never allows anything: accepted commands still go through the normal permission check. In strict mode a missing python3 or guard file refuses the command; otherwise it is a no-op.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "IN=$(cat); case \"$IN\" in *crucible-reviewer*) ;; *) [ \"${CRUCIBLE_STRICT_BASH:-}\" = 1 ] || exit 0;; esac; G=\"${CLAUDE_PLUGIN_ROOT}/skills/crucible/scripts/cru_guard.py\"; if [ ! -f \"$G\" ] || ! command -v python3 >/dev/null 2>&1; then [ \"${CRUCIBLE_STRICT_BASH:-}\" = 1 ] || exit 0; echo 'crucible read-only guard unavailable (python3 or cru_guard.py missing); command refused' >&2; exit 2; fi; printf '%s' \"$IN\" | python3 -I -S \"$G\" && exit 0; [ \"${CRUCIBLE_STRICT_BASH:-}\" = 1 ] || exit 0; echo 'crucible read-only guard failed; command refused' >&2; exit 2",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

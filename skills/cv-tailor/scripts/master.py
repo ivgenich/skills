@@ -467,9 +467,12 @@ def _atomic(path: str, data: bytes, private: bool = False) -> None:
     """Atomic write. ``private`` (the staging copy, which holds the user's CV facts): a folder
     created here is 0700. The file is 0600 either way (mkstemp's mode)."""
     d = os.path.dirname(path)
-    if private and not os.path.isdir(d):
-        os.makedirs(d, mode=0o700, exist_ok=True)
-        os.chmod(d, 0o700)
+    if private:
+        try:
+            cvconfig.private_dir(d)               # created 0700; an existing one must be yours
+        except ValueError as e:
+            raise BuildError("the staging folder %s" % e if str(e).startswith(d) else
+                             "the staging folder %s: %s" % (d, e))
     os.makedirs(d, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".master.", suffix=".tmp", dir=d)
     try:

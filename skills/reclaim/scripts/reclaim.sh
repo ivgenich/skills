@@ -13,7 +13,7 @@
 # Compatible with bash 3.2 (the macOS system bash).
 set -uo pipefail
 
-VERSION="1.0.0"
+VERSION="1.0.1"
 
 usage() {
   cat <<'EOF'
@@ -121,9 +121,16 @@ done
 PLAN="$STATE/plan.tsv"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
-# Gitignored directories that are regenerable; any OTHER ignored file (.env, a local DB) makes a
-# worktree HOLDS, because `git worktree remove` deletes ignored files without asking.
-REGENERABLE="node_modules build dist .next out target .turbo .cache coverage __pycache__ .pytest_cache .mypy_cache .ruff_cache .hypothesis .tox .gradle .parcel-cache"
+# Gitignored directories that are regenerable; any OTHER ignored path (.env, a local DB,
+# "Q3 target accounts.xlsx") makes a worktree HOLDS, because `git worktree remove` deletes ignored
+# files without asking. Names match whole directory components only, never the file name itself:
+#   REGEN_ANY   tool caches with unambiguous names, at any depth
+#   REGEN_ROOT  generic build-output names, only directly under the worktree root or a package
+#               root (a directory holding one of PKG_MANIFESTS): docs/out/ or notes/build/ hold
+REGEN_ANY="node_modules __pycache__ .pytest_cache .mypy_cache .ruff_cache .hypothesis .tox .next .turbo .parcel-cache .gradle"
+REGEN_ROOT="build dist out target coverage .cache"
+REGENERABLE="$REGEN_ANY $REGEN_ROOT"
+PKG_MANIFESTS="package.json Cargo.toml pyproject.toml setup.py setup.cfg go.mod pom.xml build.gradle build.gradle.kts settings.gradle settings.gradle.kts Gemfile composer.json CMakeLists.txt Makefile mix.exs Package.swift pubspec.yaml deno.json"
 
 # ---------- test-mode guard ----------
 TEST_ROOT_P=""
@@ -179,6 +186,11 @@ note() { printf '%s\n' "$*" >> "$NOTES"; }
 # Paths with any control character (tab, newline, ESC, \x01 ...) are never listed: they would break
 # the TSV plan and the JSON output, and nothing Claude creates is named that way.
 has_tab_or_nl() { case "$1" in *[[:cntrl:]]*) return 0;; esac; return 1; }
+in_list() {  # word list -> exact match of one whole word ("build dist" is not "build")
+  local w
+  for w in $2; do [ "$1" = "$w" ] && return 0; done
+  return 1
+}
 human() { awk -v k="${1:-0}" 'BEGIN{ if(k>=1048576) printf "%.2f GB\n",k/1048576;
                                      else if(k>=1024) printf "%.0f MB\n",k/1024; else printf "%d KB\n",k }'; }
 tilde() { local p="$1"; case "$p" in "$HOME"/*) p="~${p#"$HOME"}";; esac; printf '%s' "$p"; }
@@ -367,8 +379,9 @@ valid_target() {
       is_sid "${b#*/}" ;;
     worktree-build)
       [ "$tier" = CONFIRM ] || return 1
-      case " $REGENERABLE " in *" $(basename "$p") "*) ;; *) return 1;; esac
-      awk -F'\t' -v p="$p" '$1=="SAFE" && index(p, $3 "/")==1 {f=1} END{exit !f}' "$WT" ;;
+      in_list "$(basename "$p")" "$REGENERABLE" || return 1
+      b="$(safe_wt_of "$p")"; [ -n "$b" ] || return 1
+      regen_path "$b" "${p#"$b"/}/" ;;
     *) return 1 ;;
   esac
 }
@@ -388,6 +401,117 @@ safe_rm() {
   rm -rf -- "$pp" 2>/dev/null || true
 }
 
+# ---------- git hygiene ----------
+# A repository under a dev root is not necessarily the user's own: a take-home or a bug repro can
+# arrive as an archive with its .git inside. Repo-local config can make git run programs:
+# core.fsmonitor and filter drivers fire during `git status`, hooks during `git update-ref`. Two
+# layers keep the scan from running them:
+#  1. Before reclaim runs any git command in a repository, gitdirs_risk reads its config files
+#     (common dir config, config.worktree) with git's config parser alone: run from /, on the file,
+#     includes not followed. A key that can run a program, an include, an unreadable or unparsable
+#     config file marks the repository's worktrees HOLDS, and no git command runs there at all.
+#  2. g runs every git command with system config off; fsmonitor, hooks and the untracked cache
+#     switched off on the command line (command-line config outranks repo config and reaches git's
+#     own child processes); no pager, no lazy fetch of missing objects, no prompt, stdin closed.
+g() {
+  GIT_CONFIG_NOSYSTEM=1 GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0 \
+    command git --no-pager -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.untrackedCache=false \
+    "$@" </dev/null
+}
+# A config key (as `git config --list` prints it: section and name lower-cased) that can make git
+# run a program. Matching on the name catches every *.command, *.cmd, *.program, *.textconv ...
+config_key_risky() {  # key value
+  local k="$1" v="$2" sec name
+  sec="${k%%.*}"; name="${k##*.}"
+  case "$sec" in include|includeif|filter|pager) return 0 ;; esac
+  case "$sec.$name" in
+    core.fsmonitor)       # a boolean selects the built-in daemon (off on our command line); anything else is a hook
+      case "$(printf '%s' "$v" | tr '[:upper:]' '[:lower:]')" in ''|true|false|yes|no|on|off|1|0) return 1 ;; esac
+      return 0 ;;
+    extensions.*)         # partialclone makes status fetch missing objects through a remote
+      case "$name" in worktreeconfig|objectformat|compatobjectformat|refstorage|relativeworktrees|preciousobjects|noop|noop-v1) return 1 ;; esac
+      return 0 ;;
+    remote.promisor) return 0 ;;
+    submodule.update) case "$v" in '!'*) return 0 ;; esac; return 1 ;;
+  esac
+  case "$name" in
+    *command|*cmd|*program|*hook|hookspath|textconv|driver|helper|clean|smudge|process|external|difffilter) return 0 ;;
+    pager|editor|askpass|gitproxy|uploadpack|receivepack|vcs) return 0 ;;
+  esac
+  return 1
+}
+RISK=""
+config_file_risk() {  # config file -> sets RISK and succeeds when it can make git run a program
+  local f="$1" rec k v
+  [ -e "$f" ] || [ -L "$f" ] || return 1
+  if [ ! -f "$f" ] || [ ! -r "$f" ]; then RISK="unreadable ${f##*/}"; return 0; fi
+  if ! (cd / && GIT_CONFIG_NOSYSTEM=1 command git config --no-includes -z --file "$f" --list) \
+       > "$RUN/config" 2>/dev/null </dev/null; then
+    RISK="unparsable ${f##*/}"; return 0
+  fi
+  while IFS= read -r -d '' rec || [ -n "$rec" ]; do
+    k="${rec%%$'\n'*}"
+    if [ "$k" = "$rec" ]; then v=""; else v="${rec#*$'\n'}"; fi
+    if config_key_risky "$k" "$v"; then
+      case "$k" in *.*.*) k="${k%%.*}.*.${k##*.}" ;; esac     # the subsection is attacker text: drop it
+      RISK="$(printf '%s' "$k" | tr -c 'A-Za-z0-9.*_-' '?')"
+      return 0
+    fi
+  done < "$RUN/config"
+  return 1
+}
+gitdirs_risk() {  # gitdir commondir -> sets RISK and succeeds when the repository's config can run a program
+  config_file_risk "$2/config" && return 0
+  config_file_risk "$2/config.worktree" && return 0
+  [ "$1" != "$2" ] && config_file_risk "$1/config.worktree" && return 0
+  return 1
+}
+# Resolve a checkout's git dir (GD) and common dir (CD), physically, from its .git entry the way git
+# does (a directory, or a "gitdir: <path>" file; then <gitdir>/commondir), without running git in it.
+git_dirs() {  # checkout dir
+  local dir="$1" line c
+  GD=""; CD=""
+  if [ -d "$dir/.git" ]; then
+    GD="$(physdir "$dir/.git")"
+  elif [ -f "$dir/.git" ]; then
+    line=""; IFS= read -r line < "$dir/.git" 2>/dev/null
+    case "$line" in "gitdir: "?*) line="${line#gitdir: }"; line="${line%$'\r'}" ;; *) return 1 ;; esac
+    case "$line" in /*) ;; *) line="$dir/$line" ;; esac
+    GD="$(physdir "$line")"
+  fi
+  [ -n "$GD" ] || return 1
+  CD="$GD"
+  if [ -e "$GD/commondir" ] || [ -L "$GD/commondir" ]; then
+    [ -f "$GD/commondir" ] || return 1            # a FIFO here would hang git (and this read)
+    c=""; IFS= read -r c < "$GD/commondir" 2>/dev/null; c="${c%$'\r'}"
+    [ -n "$c" ] || return 1
+    case "$c" in /*) ;; *) c="$GD/$c" ;; esac
+    CD="$(physdir "$c")"; [ -n "$CD" ] || return 1
+  fi
+}
+wt_gitdir_ok() {  # worktree commondir -> its .git is a gitdir file into <commondir>/worktrees/; sets WGD
+  WGD=""
+  [ -f "$1/.git" ] && git_dirs "$1" && [ "$CD" = "$2" ] || return 1
+  case "$GD" in "$2"/worktrees/?*) WGD="$GD"; return 0 ;; esac
+  return 1
+}
+# The worktree registrations of a repository read straight from <commondir>/worktrees/<id>/, for a
+# repository git must not run in. Same columns as the porcelain listing below.
+raw_worktrees() {  # commondir
+  local id p head br sha lk
+  for id in "$1"/worktrees/*/; do
+    [ -f "${id}gitdir" ] || continue
+    p=""; IFS= read -r p < "${id}gitdir" 2>/dev/null; p="${p%$'\r'}"
+    [ -n "$p" ] || continue
+    case "$p" in /*) ;; *) p="${id}$p" ;; esac
+    p="$(physpath "$p" 2>/dev/null || printf '%s' "$p")"; p="${p%/.git}"
+    head=""; [ -f "${id}HEAD" ] && IFS= read -r head < "${id}HEAD" 2>/dev/null
+    case "$head" in "ref: refs/heads/"?*) br="${head#ref: refs/heads/}"; sha="-" ;; *) br="(detached)"; sha="${head:--}" ;; esac
+    lk=-; [ -e "${id}locked" ] && lk=locked
+    printf '%s\t%s\t%s\t%s\t%s\n' "$p" "${sha//[[:cntrl:]]/?}" "${br//[[:cntrl:]]/?}" - "$lk"
+  done
+}
+
 # ---------- worktree census (always dynamic) ----------
 claude_owned_wt() {
   case "$1" in
@@ -397,7 +521,7 @@ claude_owned_wt() {
   return 1
 }
 discover_repos() {
-  local old_ifs r d g
+  local old_ifs r d gf
   {
     old_ifs="$IFS"; IFS=:
     for r in $DEV_ROOTS; do
@@ -411,40 +535,89 @@ discover_repos() {
     IFS="$old_ifs"
     # worktrees Claude created under the scratch root point back at their repo
     if [ -d "$SCRATCH_ROOT" ]; then
-      find "$SCRATCH_ROOT" -mindepth 2 -maxdepth 6 -name .git -type f 2>/dev/null | while IFS= read -r g; do
-        d="$(git -C "$(dirname "$g")" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || continue
+      find "$SCRATCH_ROOT" -mindepth 2 -maxdepth 6 -name .git -type f 2>/dev/null | while IFS= read -r gf; do
+        git_dirs "$(dirname "$gf")" || continue      # resolved from the files: git never runs here
+        d="$CD"
         [ "$(basename "$d")" = .git ] && printf '%s\t%s\n' "$(inode "$d")" "$(physdir "$(dirname "$d")")"
       done
     fi
   } | awk -F'\t' '$2!="" && !seen[$1]++ {print $2}'   # dedupe by inode: ~/Dev and ~/dev may be one dir
 }
 inode() { stat -c %d:%i "$1" 2>/dev/null || stat -f %d:%i "$1" 2>/dev/null; }
-regenerable_only() {  # stdin: ignored paths; succeed when every one is under a regenerable dir
-  local line comp ok
-  while IFS= read -r line; do
-    ok=0
-    for comp in $(printf '%s' "${line%/}" | tr '/' ' '); do
-      case " $REGENERABLE " in *" $comp "*) ok=1; break;; esac
-    done
-    [ "$ok" = 1 ] || { printf '%s\n' "$line"; }
+pkg_root() {  # worktree reldir -> succeed for the worktree root or a directory holding a package manifest
+  local m
+  [ -z "$2" ] && return 0
+  for m in $PKG_MANIFESTS; do [ -f "$1/$2/$m" ] && return 0; done
+  return 1
+}
+regen_path() {  # worktree relpath -> succeed when an ignored path lies inside a regenerable directory
+  local wtp="$1" dir comp prefix="" isdir=0
+  has_tab_or_nl "$2" && return 1
+  case "$2" in */) dir="${2%/}"; isdir=1 ;; */*) dir="${2%/*}" ;; *) return 1 ;; esac   # never the file name itself
+  while [ -n "$dir" ]; do
+    comp="${dir%%/*}"
+    case "$dir" in */*) dir="${dir#*/}" ;; *) dir="" ;; esac
+    in_list "$comp" "$REGEN_ANY" && return 0
+    # A generic name counts only as the ignored directory itself (`--ignored=matching` lists an
+    # ignored directory alone, as "dist/"). A file ignored inside a tracked target/ is someone's file.
+    [ -z "$dir" ] && [ "$isdir" = 1 ] && in_list "$comp" "$REGEN_ROOT" && pkg_root "$wtp" "$prefix" && return 0
+    prefix="${prefix:+$prefix/}$comp"
   done
+  return 1
+}
+# `git status -z`: NUL-terminated records, paths never quoted. Sets ST_DIRTY (count), ST_KEEP
+# (ignored paths that are not regenerable) and ST_REGEN (regenerable ones), one per line, with any
+# control character shown as '?'. Submodules are not entered: their config is not checked.
+wt_status() {  # worktree
+  local rec xy p skip=0
+  ST_DIRTY=0; ST_KEEP=""; ST_REGEN=""
+  g -C "$1" --no-optional-locks status --porcelain=v1 -z --ignored=matching -uall --ignore-submodules=all \
+    > "$RUN/status" 2>/dev/null || return 1
+  while IFS= read -r -d '' rec || [ -n "$rec" ]; do
+    if [ "$skip" = 1 ]; then skip=0; continue; fi      # the source path of a rename or copy
+    xy="${rec:0:2}"; p="${rec:3}"
+    if [ "$xy" = '!!' ]; then
+      if regen_path "$1" "$p"; then ST_REGEN="$ST_REGEN${p//[[:cntrl:]]/?}"$'\n'
+      else ST_KEEP="$ST_KEEP${p//[[:cntrl:]]/?}"$'\n'; fi
+    else
+      ST_DIRTY=$((ST_DIRTY + 1))
+      case "$xy" in *R*|*C*) skip=1 ;; esac
+    fi
+  done < "$RUN/status"
+}
+first3() {  # newline-separated list -> "a, b, c (+N more)"
+  local n out
+  n="$(printf '%s' "$1" | grep -c .)"
+  out="$(printf '%s' "$1" | awk 'NR<=3' | sed 's/$/, /' | tr -d '\n')"; out="${out%, }"
+  [ "${n:-0}" -gt 3 ] && out="$out (+$((n - 3)) more)"
+  printf '%s' "$out"
+}
+safe_wt_of() {  # path -> the SAFE worktree it lies in, from the current census
+  awk -F'\t' -v p="$1" '$1=="SAFE" && index(p, $3 "/")==1 {print $3; exit}' "$WT"
 }
 scan_worktrees() {
   : > "$WT"
-  local repo
+  local repo rcd risk
   discover_repos > "$RUN/repos.txt"
   while IFS= read -r repo; do
     [ -n "$repo" ] || continue
-    git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || continue
-    git -C "$repo" worktree list --porcelain 2>/dev/null | awk '
-      function flush(){ if(p!="" && n>1) printf "%s\t%s\t%s\t%s\t%s\n", p, h, (b==""?"(detached)":b), (pr?"prunable":"-"), (lk?"locked":"-");
-                        p="";h="";b="";pr=0;lk=0 }
-      /^worktree /{ n++; p=substr($0,10) } /^HEAD /{h=substr($0,6)}
-      /^branch /{b=substr($0,8); sub(/^refs\/heads\//,"",b)} /^detached/{b="(detached)"}
-      /^prunable/{pr=1} /^locked/{lk=1}
-      /^$/{flush()} END{flush()}' > "$RUN/wtlist"
-    # (n>1 skips the first entry, which is always the main checkout)
-    local wtp sha br prun lock verdict reason st dirty ign remote
+    git_dirs "$repo" || continue
+    rcd="$CD"; risk=""
+    gitdirs_risk "$GD" "$CD" && risk="$RISK"
+    if [ -n "$risk" ]; then
+      raw_worktrees "$rcd" > "$RUN/wtlist"      # git must not run in this repository at all
+    else
+      g -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || continue
+      g -C "$repo" worktree list --porcelain 2>/dev/null | awk '
+        function flush(){ if(p!="" && n>1) printf "%s\t%s\t%s\t%s\t%s\n", p, h, (b==""?"(detached)":b), (pr?"prunable":"-"), (lk?"locked":"-");
+                          p="";h="";b="";pr=0;lk=0 }
+        /^worktree /{ n++; p=substr($0,10) } /^HEAD /{h=substr($0,6)}
+        /^branch /{b=substr($0,8); sub(/^refs\/heads\//,"",b)} /^detached/{b="(detached)"}
+        /^prunable/{pr=1} /^locked/{lk=1}
+        /^$/{flush()} END{flush()}' > "$RUN/wtlist"
+      # (n>1 skips the first entry, which is always the main checkout)
+    fi
+    local wtp sha br prun lock verdict reason remote
     while IFS=$'\t' read -r wtp sha br prun lock; do
       [ -n "$wtp" ] || continue
       has_tab_or_nl "$wtp" && continue
@@ -454,35 +627,40 @@ scan_worktrees() {
         continue
       fi
       verdict=HOLDS; reason=""
-      if [ "$lock" = locked ]; then
+      if [ -n "$risk" ]; then
+        reason="repository config can run commands ($risk); git not run here"
+      elif [ "$lock" = locked ]; then
         reason="locked (git worktree lock)"
       elif [ ! -d "$wtp" ]; then
         verdict=GONE; reason="directory absent; prune only"
-      elif [ "$prun" = prunable ] && ! git -C "$wtp" rev-parse --git-dir >/dev/null 2>&1; then
+      elif [ "$prun" = prunable ] && ! git_dirs "$wtp"; then
         verdict=GONE; reason="prunable, gitdir link broken; prune only"
+      elif ! wt_gitdir_ok "$wtp" "$rcd"; then
+        reason="its .git does not point back into this repository; git not run here"
+      elif config_file_risk "$WGD/config.worktree"; then
+        reason="worktree config can run commands ($RISK); git not run here"
       elif wt_owner_active "$wtp"; then
         reason="$OWNER_NOTE"
       elif in_use "$wtp"; then
         reason="a running process has its working directory here"
       elif [ "$ACTIVE_MIN" -gt 0 ] && [ -n "$(find "$wtp" \( -name .git -o -name node_modules \) -prune -o -type f -mmin -"$ACTIVE_MIN" -print -quit 2>/dev/null)" ]; then
         reason="files changed within ${ACTIVE_MIN} min"
+      elif [ -n "$(find "$wtp" \( -path "$wtp/.git" -o -name node_modules \) -prune -o -name .git -print -quit 2>/dev/null)" ]; then
+        # git worktree remove checks cleanliness with a status that enters populated submodules,
+        # whose own config was never checked
+        reason="contains a nested git repository (populated submodule or clone)"
+      elif ! wt_status "$wtp"; then
+        reason="git status failed"
+      elif [ "$ST_DIRTY" -gt 0 ]; then
+        reason="$ST_DIRTY uncommitted or untracked file(s)"
+      elif [ -n "$ST_KEEP" ]; then
+        reason="ignored files would be lost: $(first3 "$ST_KEEP")"
+      elif ! remote="$(g -C "$repo" branch -r --contains "$sha" 2>/dev/null | grep -c .)"; then
+        # a HEAD on no remote ref is reachable from nothing: removal loses it at gc
+        reason="HEAD $(printf '%s' "$sha" | cut -c1-8) on no remote ref"
       else
-        if ! st="$(git -C "$wtp" --no-optional-locks status --porcelain=v1 --ignored=matching -uall 2>/dev/null)"; then
-          reason="git status failed"
-        else
-          dirty="$(printf '%s\n' "$st" | grep -v '^!! ' | grep -c . || true)"
-          ign="$(printf '%s\n' "$st" | sed -n 's/^!! //p' | regenerable_only | awk 'NR<=3' | tr '\n' ' ')"
-          if [ "${dirty:-0}" -gt 0 ]; then
-            reason="$dirty uncommitted or untracked file(s)"
-          elif [ -n "$ign" ]; then
-            reason="ignored files would be lost: ${ign% }"
-          elif ! remote="$(git -C "$repo" branch -r --contains "$sha" 2>/dev/null | grep -c .)"; then
-            # a HEAD on no remote ref is reachable from nothing: removal loses it at gc
-            reason="HEAD $(printf '%s' "$sha" | cut -c1-8) on no remote ref"
-          else
-            verdict=SAFE; reason="clean; HEAD on $remote remote ref(s); unlocked"
-          fi
-        fi
+        verdict=SAFE; reason="clean; HEAD on $remote remote ref(s); unlocked"
+        [ -n "$ST_REGEN" ] && reason="$reason; ignored build dirs removed with it: $(first3 "$ST_REGEN")"
       fi
       printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$verdict" "$repo" "$wtp" "$br" "$sha" \
         "$( [ "$verdict" = SAFE ] && kb "$wtp" || echo 0)" "$reason" >> "$WT"
@@ -700,7 +878,9 @@ do_scan() {
   awk -F'\t' '$1=="SAFE"{print $3}' "$WT" | while IFS= read -r wtp; do
     find "$wtp" -maxdepth 3 -name .git -prune -o -type d \( -name node_modules -o -name build -o -name dist -o -name .next -o -name target \) -print -prune 2>/dev/null \
       | while IFS= read -r nd; do
-        git -C "$wtp" check-ignore -q "$nd" 2>/dev/null || continue
+        has_tab_or_nl "$nd" && continue
+        regen_path "$wtp" "${nd#"$wtp"/}/" || continue
+        g -C "$wtp" check-ignore -q -- "$nd" 2>/dev/null || continue
         nm="$(kb "$nd")"
         [ "$nm" -gt 10240 ] && row CONFIRM worktree-build "$nd" "$nm" "gitignored build output; rebuildable"
       done
@@ -788,7 +968,7 @@ result() {  # status tier group path kb note
 
 # Per-row liveness re-check at apply time. Sets NOTE and fails when the row must be skipped.
 recheck() {
-  local group="$1" p="$2" sid
+  local group="$1" p="$2" sid wtroot
   NOTE=""
   case "$group" in
     cli/versions)
@@ -820,7 +1000,11 @@ recheck() {
       quiet_days "$p" "$SCRATCH_DAYS" || { NOTE="written since the scan"; return 1; } ;;
     worktree-build)
       in_use "$p" && { NOTE="in use by a running process"; return 1; }
-      git -C "$(dirname "$p")" check-ignore -q "$p" 2>/dev/null || { NOTE="no longer gitignored"; return 1; } ;;
+      # run git from the worktree root the census vetted, never from a directory inside it
+      wtroot="$(safe_wt_of "$p")"
+      if [ -z "$wtroot" ] || ! g -C "$wtroot" check-ignore -q -- "$p" 2>/dev/null; then
+        NOTE="no longer gitignored"; return 1
+      fi ;;
   esac
   return 0
 }
@@ -831,7 +1015,7 @@ unique_ref() {  # repo name sha -> an unused refs/reclaimed/... name
   [ -n "$name" ] || name=worktree
   base="refs/reclaimed/$STAMP/$name-$(printf '%s' "$sha" | cut -c1-8)"
   ref="$base"
-  while git -C "$repo" show-ref --verify --quiet "$ref" 2>/dev/null; do i=$((i + 1)); ref="$base-$i"; done
+  while g -C "$repo" show-ref --verify --quiet "$ref" 2>/dev/null; do i=$((i + 1)); ref="$base-$i"; done
   printf '%s\n' "$ref"
 }
 
@@ -841,11 +1025,11 @@ retire_worktree() {
   if [ "$DRY_RUN" = 1 ]; then result WOULD WORKTREE worktree "$wtp" "$size" "would write backup ref, then git worktree remove"; return 0; fi
   ref="$(unique_ref "$repo" "$(basename "$wtp")" "$sha")"
   # a real ref keeps the commits alive past gc: removal becomes reversible
-  if ! git -C "$repo" update-ref "$ref" "$sha" "" 2>/dev/null; then
+  if ! g -C "$repo" update-ref "$ref" "$sha" "" 2>/dev/null; then
     result SKIPPED WORKTREE worktree "$wtp" 0 "could not write backup ref"; return 1
   fi
   # never --force: git itself refuses dirty, untracked, locked or submodule-bearing trees
-  if ! git -C "$repo" worktree remove "$wtp" 2>"$RUN/wterr"; then
+  if ! g -C "$repo" worktree remove "$wtp" 2>"$RUN/wterr"; then
     result SKIPPED WORKTREE worktree "$wtp" 0 "git worktree remove refused: $(head -n 1 "$RUN/wterr")"
     return 1
   fi
@@ -870,7 +1054,7 @@ prune_repo() {
   if grep -qxF "$repo" "$RUN/pruned" 2>/dev/null; then
     result PRUNED WORKTREE worktree "$path" 0 "stale registration pruned"; return 0
   fi
-  git -C "$repo" worktree list --porcelain 2>/dev/null | awk '
+  g -C "$repo" worktree list --porcelain 2>/dev/null | awk '
     function flush(){ if(p!="" && pr && !lk) printf "%s\t%s\n", p, h; p="";h="";pr=0;lk=0 }
     /^worktree /{p=substr($0,10)} /^HEAD /{h=substr($0,6)} /^prunable/{pr=1} /^locked/{lk=1}
     /^$/{flush()} END{flush()}' > "$RUN/prunable"
@@ -889,11 +1073,11 @@ prune_repo() {
   while IFS=$'\t' read -r p h; do
     [ -n "$h" ] || continue
     ref="$(unique_ref "$repo" "$(basename "$p")" "$h")"
-    git -C "$repo" update-ref "$ref" "$h" "" 2>/dev/null \
+    g -C "$repo" update-ref "$ref" "$h" "" 2>/dev/null \
       || { result SKIPPED WORKTREE worktree "$path" 0 "could not write backup ref; not pruning"; return 1; }
     printf '%s\t%s\n' "$repo" "$ref" >> "$RUN/refs"
   done < "$RUN/prunable"
-  git -C "$repo" worktree prune 2>/dev/null
+  g -C "$repo" worktree prune 2>/dev/null
   echo "$repo" >> "$RUN/pruned"
   result PRUNED WORKTREE worktree "$path" 0 "stale registration pruned"
 }

@@ -5,8 +5,8 @@ your change through one narrow lens. Then independent validator agents, cast as 
 author, try to refute every finding. Only what survives reaches the report, each finding
 anchored to a verbatim source line and a literal repro.
 
-Read-only by construction: the skill cannot edit files, and its agents run without Write or
-Edit.
+Read-only by construction: the skill cannot edit files, its agents run without Write or
+Edit, and the plugin's hook holds their shell to plain read-only git.
 
 ```
 /crucible              # review this branch (commits + uncommitted work) with 6 finders x 2 validators
@@ -137,7 +137,8 @@ cp ivgenich-skills/skills/crucible/agents/crucible-reviewer.md ~/.claude/agents/
 
 Run it as `/crucible`. Without the agent file the review still works, but its subagents fall
 back to the general-purpose type and are read-only by prompt only; the report then says
-`Degraded:`.
+`Degraded:`. A manual copy also lacks the plugin's PreToolUse hook (`hooks/hooks.json`), so
+the reviewer agents' shell is held to read-only git by their prompt alone.
 
 Requires `git` and `python3` (3.9 or later, standard library only; CI tests 3.10 and 3.13). `gh` is needed only for
 PR targets.
@@ -182,7 +183,7 @@ comments on a PR.
 |---|---|
 | `--format json` / `--format sarif` | the final message is the report as JSON, or a SARIF 2.1.0 log (default: the text report) |
 | `--since <token>` | re-review only the hunks changed since the review that printed `Resume: ... --since <token>`, and mark each earlier finding `fixed` or `still-present` |
-| `--with-tools` | run the repository's own configured, installed checkers (tsc `--noEmit`, `go vet`, `ruff check`, `eslint`) once, read-only, and give their output to validators as evidence. Off by default: eslint executes its config file |
+| `--with-tools` | run ruff, tsc `--noEmit` or `go vet` once, when the repository configures them and they are installed on `PATH` outside the repository, and give their output to validators as evidence. Never runs a binary from the reviewed tree (`node_modules/.bin`, `.venv/bin`, ...), never eslint (it executes its config); checkers get no tokens or keys. Off by default: they still read the branch's config files |
 | `--post` | post the report as a PR comment (never inferred) |
 
 Every report ends its header with `Status: PASS`, `FAIL` (an S0 finding survived, or with
@@ -193,16 +194,25 @@ status is ERROR.
 ## Headless and CI
 
 ```bash
-claude -p "/crucible:crucible 4x2 origin/main...HEAD --format sarif" --output-format json \
-  --allowedTools "Bash(git *)" "Bash(python3 *)" Read Grep Glob Agent > result.json
-python3 <plugin>/skills/crucible/scripts/crucible.py sarif result.json > crucible.sarif
-python3 <plugin>/skills/crucible/scripts/crucible.py gate result.json   # exit 1 if an S0 survived
+CRUCIBLE=<plugin>/skills/crucible/scripts/crucible.py     # absolute path
+CRUCIBLE_STRICT_BASH=1 claude -p "/crucible:crucible 4x2 origin/main...HEAD --format sarif" \
+  --output-format json --setting-sources user --strict-mcp-config \
+  --allowedTools "Bash(python3 $CRUCIBLE *)" "Bash(git diff *)" "Bash(git show *)" \
+    "Bash(git log *)" "Bash(git blame *)" "Bash(git grep *)" "Bash(git ls-files *)" \
+    "Bash(git cat-file *)" "Bash(git rev-parse *)" "Bash(git merge-base *)" \
+    Read Grep Glob Agent > result.json
+python3 "$CRUCIBLE" sarif result.json > crucible.sarif
+python3 "$CRUCIBLE" gate result.json   # exit 1 if an S0 survived
 ```
 
-`claude -p` itself exits 0 whenever the session ends normally, so the status travels in
-the output and `gate` turns it into an exit code (2 when no status is found, so a run that
-was denied its tools never passes). Details, the incremental-review caveats for CI, and a
-sample GitHub Actions workflow (not active here): [`docs/ci.md`](docs/ci.md),
+Never grant `Bash(git *)` or `Bash(python3 *)` for a review: the model reads the branch,
+and either grant lets an instruction planted in it run code. `CRUCIBLE_STRICT_BASH=1`
+makes the plugin's hook deny every Bash command in the session except plain read-only git
+and this `crucible.py`. `claude -p` itself exits 0 whenever the session ends normally, so
+the status travels in the output and `gate` turns it into an exit code (2 when no status
+is found, so a run that was denied its tools never passes). Details, the
+incremental-review caveats for CI, and a sample GitHub Actions workflow (not active
+here): [`docs/ci.md`](docs/ci.md),
 [`docs/crucible-review.example.yml`](docs/crucible-review.example.yml).
 
 ## When to use the built-in `/code-review` instead
@@ -226,7 +236,7 @@ found before this release, in [`docs/DESIGN.md`](docs/DESIGN.md).
 python3 -m unittest discover -s tests -v   # unit tests, standard library only
 claude plugin validate .                   # manifest, skill and agent schema
 claude plugin eval . --scaffold --trust-plugin --ablation none --runs 1 \
-  --allow-tools "Bash(git *)" "Bash(python3 *)"   # behavior evals (real model calls)
+  --allow-tools "Bash(git *)" "Bash(python3 *)"   # behavior evals on synthetic repos only
 ```
 
 On macOS the eval sandbox can block Apple's `/usr/bin/git` shim (it fails writing its
@@ -242,19 +252,35 @@ passed, one run each (Claude Code 2.1.332, 6 min wall clock, $4.63 reported).
 
 - **Cost and time.** A default run launches 6 finders and up to two validators per flagged
   location; on a large diff that is many minutes and a meaningful share of a usage plan.
-- **Read-only is enforced for edits, not for shell.** Agents have no Write or Edit tool, but
-  they keep Bash for `git show` and `git grep`; the ban on mutating commands is in their
-  prompt. The scripts themselves only read git (with `GIT_OPTIONAL_LOCKS=0`) and write one
-  temp file outside the repository.
+- **Read-only for shell rests on a hook.** Agents have no Write or Edit tool. They keep Bash
+  for `git show`, `git log` and `git grep`, and the plugin's PreToolUse hook denies any
+  of their Bash commands other than one plain read-only git command (no `--output`,
+  pager, external-diff, textconv or `--no-index` options) or `gh pr view` / `gh pr list`.
+  The hook needs a Claude Code version that reports the agent type to hooks (2.1.332
+  does); without it, or in a manual copy, the ban is in their prompt only. It is
+  registered for every Bash call while the plugin is enabled, but outside crucible's
+  agents (and without `CRUCIBLE_STRICT_BASH=1`) it is a shell check that exits at once,
+  and it never allows a command, only denies. The
+  orchestrating session is held to the same rule only with `CRUCIBLE_STRICT_BASH=1`. The
+  scripts themselves only read git (with `GIT_OPTIONAL_LOCKS=0`) and write files in a
+  per-user 0700 temp directory outside the repository.
+- **Symlinks are not followed.** A changed file that is a symlink is skipped, and evidence
+  anchors only to regular files inside the repository, so a branch cannot make the
+  report quote a file from your machine.
+- **`--with-tools` lets your checkers read the branch's configuration.** ruff, tsc and
+  `go vet` come only from `PATH` entries outside the repository and run without tokens,
+  but they still parse `ruff.toml`, `tsconfig.json` and `go.mod` from the branch. eslint is
+  not supported because it executes its config.
 - **PR targets need the PR head locally.** Crucible never fetches or checks out; it tells you
   the command to run.
 - **Validators share a model.** Lens diversity and stripped context reduce correlated votes;
   they do not remove them.
 - **No measured precision or recall is claimed here.** The eval suite checks behaviors, not
   accuracy.
-- **Resume tokens are local.** The `--since` file lives in the system temp directory of the
-  machine that ran the review; elsewhere, or after the OS clears it, the review says so and
-  reviews everything.
+- **Resume tokens are local.** The `--since` file lives in a per-user 0700 directory under
+  the system temp directory of the machine that ran the review, and is used only if it is
+  a private file of the current user; elsewhere, or after the OS clears it, the review says
+  so and reviews everything.
 - **Unfamiliar languages** get structural findings only, marked `low-confidence-language`.
 
 ## License

@@ -67,10 +67,17 @@ you name. Before each delete it re-checks the row:
   it is still clean, pushed and unlocked at the same HEAD, and the session that owns it is not running. Ownership comes from the scratchpad path or, for
   `<repo>/.claude/worktrees/agent-<id>` and `wf_<x>-<n>`, from the matching subagent transcript.
   If the owner is unknown, the worktree is held while any session in that repo is active. It must have no untracked files and no
-  ignored files beyond regenerable build dirs, so a `.env` means it is kept. No `--force`. A
+  ignored files beyond regenerable build dirs, so a `.env` means it is kept. Generic build names
+  (`build`, `dist`, `out`, `target`) count only as the ignored directory itself, at the worktree
+  root or a package root, and never as part of a file name. No `--force`. A
   backup ref `refs/reclaimed/<stamp>/<name>-<sha>` is written first, so you can restore it. Stale
   registrations are pruned only when every prunable entry in that repo is Claude-owned, since
   `git worktree prune` is repo-wide, and each one gets a backup ref first.
+- **Untrusted repositories**: a repository under a dev root may have come from an archive. Before
+  running any git command in a repository, reclaim reads its config files. If any key can make
+  git run a program (fsmonitor, filter or diff drivers, `core.hooksPath`, includes and others),
+  its worktrees are held and git is never run there. Every git command also runs with system
+  config, fsmonitor and hooks switched off.
 
 Each gate has a test in [`tests/run.sh`](tests/run.sh). [`docs/DESIGN.md`](docs/DESIGN.md) maps
 gates to tests and explains where each rule came from.
@@ -145,7 +152,7 @@ worktree under the scratch root.
 
 ```bash
 shellcheck scripts/reclaim.sh tests/run.sh
-tests/run.sh                    # 27 tests, fixtures under /private/tmp/claude-<uid>/reclaim-tests (Linux: /tmp/...)
+tests/run.sh                    # 30 tests, fixtures under /private/tmp/claude-<uid>/reclaim-tests (Linux: /tmp/...)
 claude plugin validate .claude-plugin/plugin.json
 claude plugin eval . --runs 1 --ablation none   # triggering and safety evals (uses model calls)
 ```
@@ -160,6 +167,10 @@ claude plugin eval . --runs 1 --ablation none   # triggering and safety evals (u
   never pre-selected.
 - Worktrees are found only in repositories under `RECLAIM_DEV_ROOT` or referenced from the
   scratch root.
+- A repository whose own config can make git run a program is never touched. That includes
+  `core.hooksPath` (set by husky, for example) and a filter driver kept in the repository's config
+  (`git lfs install --local`), so its Claude worktrees stay HOLDS. Remove them by hand if you
+  trust the repository.
 - Liveness detection is deliberately conservative. A directory may be spared that could have
   gone. Run it again later.
 - On macOS 12 and older `sort -V` is missing; the scan then skips CLI and Desktop build rows

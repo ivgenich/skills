@@ -10,6 +10,8 @@ report's Measured: line.
     python3 ship.py --report-check <abs work/report.md>
 
 WHAT RUNS, in order (every path absolute; the scratch is exported to each tool)
+  pagecheck.py <html>                                     no script, event handler, frame, remote or
+                                                          file:// URL; runs first, DEGRADED included
   node render.mjs <html> <pdf> --scratch <dir>            pages, chars, splits
   gate.py <html> --master <master> --ledger <ledger>      R1-R10, Q, M1, E1-E9, N1, B1-B4, L1-L8, O1
   ats.py <pdf> --source <html> --jd <jd> --ledger <l> [--map <map>]   A1-A15 on the PDF
@@ -61,7 +63,10 @@ EXIT CODES
   3 --no-render and every step that ran exited 0: DEGRADED, never a pass
   otherwise the first failing step's own exit code (gate.py's 3, INCOMPLETE, fails like any
     other); the summary names the step
-  2 usage: a relative or missing path, or no scratch directory (--scratch or $CV_TAILOR_SCRATCH)
+  2 usage: a relative or missing path, no scratch directory (--scratch or $CV_TAILOR_SCRATCH), a
+    scratch that is not a private folder of yours (cvconfig.private_dir: a real folder you own
+    that no other account can write), or a PDF file name other than letters, digits, '_' and '-'
+    then .pdf
 """
 from __future__ import annotations
 
@@ -80,6 +85,8 @@ import cvconfig  # noqa: E402
 import handoff  # noqa: E402
 
 ROW = re.compile(r"^  (ok  |FAIL|warn|skip|info) (\S+) (.*)$")
+# The shipped PDF's name: Phase 0's <First>_<Last>_<Company>_<Role>.pdf, as jobpaths.py builds it.
+PDF_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,199}\.pdf")
 NOTE = re.compile(r"^ {12}(\S.*)$")
 
 
@@ -95,6 +102,7 @@ def build_steps(a) -> list[tuple[str, list[str]]]:
     lg = ["--ledger", a.playbook]
     nr = ["--no-render"] if a.no_render else []
     steps = [
+        ("page", [py, s("pagecheck.py"), a.html]),
         ("render", ["node", s("render.mjs"), a.html, a.pdf, "--scratch", a.scratch]),
         ("gate", [py, s("gate.py"), a.html, "--master", a.master, *lg, *nr]),
         ("ats", [py, s("ats.py"), a.pdf, "--source", a.html, "--jd", a.jd, *lg, *mp]),
@@ -149,6 +157,12 @@ def last_line(out: str) -> str:
 
 def measure(name: str, out: str, rc: int) -> tuple[str, str, object]:
     """(summary-table status, Measured: fragment, JSON value) for one step, from its own lines."""
+    if name == "page":
+        found = [ln.strip()[2:] for ln in out.splitlines() if ln.startswith("  - ")]
+        if rc == 0:
+            return "ok", "", {"exit": 0}
+        return (f"REFUSED ({len(found)} findings)", f"page REFUSED ({'; '.join(found)[:300]})",
+                {"exit": rc, "findings": found})
     if name == "render":
         got = {k: re.search(rf"^\s+{k}\s+(\d+)", out, re.M) for k in ("pages", "chars", "hyphen splits")}
         if rc == 0 and all(got.values()):
@@ -420,6 +434,13 @@ def main() -> int:
                 die(f"{what}: the directory does not exist: {p}")
         elif not os.path.isfile(p):
             die(f"{what}: no such file: {p}")
+    if not PDF_NAME.fullmatch(os.path.basename(a.pdf)):
+        die(f"--pdf: the file name must be letters, digits, '_' and '-' then .pdf (Phase 0's name, "
+            f"from jobpaths.py): {os.path.basename(a.pdf)!r}")
+    try:
+        a.scratch = cvconfig.private_dir(a.scratch)
+    except (ValueError, OSError) as e:
+        die(f"--scratch: {e}. Use a private folder of your own, e.g. the one cvconfig.py --mktemp prints")
     env = {**os.environ, "CV_TAILOR_SCRATCH": a.scratch}
     steps, measured, frags, out_json = [], {}, [], a.json
     for name, cmd in build_steps(a):
@@ -436,11 +457,12 @@ def main() -> int:
             print(flush=True)
         status, frag, val = measure(name, out, rc)
         measured[name] = val
-        frags.append(frag)
+        if frag:
+            frags.append(frag)
         steps.append({"step": name, "cmd": cmd, "exit": rc, "seconds": round(time.perf_counter() - t0, 1),
                       "status": status, "output": out})
     # the report's order: gate; ats; render; scope; coverage; singleton (; corpus)
-    order = {n: i for i, n in enumerate(("gate", "ats", "render", "scope", "coverage", "singleton"))}
+    order = {n: i for i, n in enumerate(("page", "gate", "ats", "render", "scope", "coverage", "singleton"))}
     if a.no_render:
         frags += ["render unmeasured (no renderer)", "ats unmeasured (no PDF)"]
     line = "Measured: " + "; ".join(sorted(frags, key=lambda f: order[f.split()[0]])) + "."

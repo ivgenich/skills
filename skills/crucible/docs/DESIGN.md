@@ -19,6 +19,7 @@ so.
 7. Design decisions and their trade-offs
 8. Incremental re-review
 9. Headless output, status, and opt-in checkers
+10. Security fixes in 1.0.1
 
 ---
 
@@ -198,10 +199,17 @@ the same line often, so `G × M` agents replace `N × K × M`.
 re-derivation, dedup, vote counting and caps run in `scripts/` with unit tests. A model
 re-deriving a line number or a vote threshold on every run is where silent drift comes from.
 
-**Read-only by tool list.** The skill disallows Write and Edit; its agents use a plugin
-agent type without them. Bash remains, because reviewers need `git show` and `git grep`,
-so the read-only command list in the prompt still matters. That is a limitation, stated in
-the README.
+**Read-only by tool list, and by a hook for shell.** The skill disallows Write and Edit;
+its agents use a plugin agent type without them. Bash remains, because reviewers need
+`git show`, `git log` and `git grep`. A prompt is not a boundary, and Claude Code ignores
+hooks in a plugin agent's own frontmatter, so the plugin ships one PreToolUse hook on Bash
+(`hooks/hooks.json`, `scripts/cru_guard.py`). It reads the agent type from the hook input
+and, for crucible's reviewer only, denies anything but one plain read-only git command
+whose options neither write, run a program nor read outside the repository. It never
+allows: an accepted command still meets Claude Code's own permission check. For every
+other session a shell pre-check exits before Python starts. `CRUCIBLE_STRICT_BASH=1`
+extends the same rule to the whole session for headless runs, where a prefix rule such as
+`Bash(git log *)` cannot see an `--output` option.
 
 **Not auto-triggered on "review my changes".** A crucible run launches several to forty
 agents. It triggers on an explicit request for an adversarial or multi-agent review, and
@@ -239,11 +247,14 @@ nowhere in git. Without them, "only the hunks that changed since" degrades to "e
 changed file". Storing the text (capped at 4 MB per token) keeps the narrowing exact.
 
 **Why the temp directory.** The skill disallows Write and must never write into the
-repository; the scripts already keep their state in the temp directory. The cost is
-portability: a token works on the machine, and for as long as the OS keeps the file. A
-missing token is not an error: the review says so in a `Note:` and reviews everything.
-The token is validated as 12 hex digits before it becomes a file name, so it cannot point
-anywhere else.
+repository; the scripts already keep their state in the temp directory, in a per-user
+0700 subdirectory (`crucible-<uid>`) since 1.0.1. The cost is portability: a token works
+on the machine, and for as long as the OS keeps the file. A missing token is not an
+error: the review says so in a `Note:` and reviews everything. The token is validated as
+12 hex digits before it becomes a file name, so it cannot point anywhere else, and the
+file is used only when it is a regular file owned by the current user with no group or
+other bits: tokens are printed in reports, and a file planted under a known token would
+otherwise mark every path unchanged and make the review pass.
 
 **Identical content, identical token.** The token is derived from what was reviewed, so
 two reviews of the same tree share it and the later one's findings are the ones `--since`
@@ -274,12 +285,18 @@ so code scanning can track a finding across line shifts.
 **`--with-tools` is opt-in, and why it was forbidden before.** The verdict rules said
 "never run linters": a red build is CI's signal, and an agent running build tools inside
 a review is slow and can write caches into the tree. The opt-in version keeps both
-concerns: the orchestrator, not the agents, runs only checkers the repository both
-configures and has installed, with flags that prevent writes (`tsc --noEmit
---incremental false`, `ruff --no-cache`, `GOFLAGS=-mod=readonly GOPROXY=off`), a 120 s
-subprocess timeout each, and only when the reviewed content is the checked-out tree. The
-output is evidence for validators, never a finding by itself. It stays off by default
-because eslint executes its JavaScript config from the repository.
+concerns: the orchestrator, not the agents, runs only checkers the repository configures
+and the machine has installed outside the repository, with flags that prevent writes
+(`tsc --noEmit --incremental false`, `ruff --no-cache`, `GOFLAGS=-mod=readonly
+GOPROXY=off GOTOOLCHAIN=local`, cgo off), a 120 s subprocess timeout each, and only when
+the reviewed content is the checked-out tree. The output is evidence for validators,
+never a finding by itself. 1.0.0 preferred `node_modules/.bin`, `.venv/bin` and
+`venv/bin` and passed the whole environment, so a branch could commit an executable
+"checker" and have it run with the reviewer's tokens; 1.0.1 resolves checkers only from
+absolute PATH entries outside the repository (realpath checked), passes a minimal
+environment, and dropped eslint, which executes its config and plugins by design. It
+stays off by default because the remaining checkers still read the branch's
+configuration.
 
 **Data goes to the scripts as one quoted argument.** Heredocs were the obvious channel and
 failed in headless runs. Observed in real transcripts: a heredoc command that also used
@@ -290,3 +307,17 @@ command with a literal path ran. Every script call is now one line with literal 
 the JSON in a single-quoted argument. Apostrophes inside it are written `’`, because a
 `\u0027` escape asked for in the prompt came through as a literal apostrophe, which ends
 the quoted argument (also observed).
+
+## 10. Security fixes in 1.0.1
+
+An independent security audit of 1.0.0 treated the branch under review as hostile (its
+author can commit any file, symlink or instruction) and the temp directory as shared. Its
+confirmed findings, each now covered by a regression test that fails on 1.0.0:
+
+| Defect | Fix |
+|---|---|
+| `--with-tools` ran checker binaries committed in the reviewed branch, with the reviewer's full environment, and a state file supplied from elsewhere could switch the option on | checkers come only from PATH entries outside the repository, with a minimal environment and `--` before file arguments; eslint dropped; `--state` accepts only a private state file created by `args` |
+| A committed symlink, or a `../` path from an agent, let a file from outside the repository be anchored as evidence and quoted in the report, SARIF and PR comment | symlinks are skipped and never followed; every working-tree read requires a regular file whose realpath is inside the repository; `..` paths are refused |
+| The documented headless allowlist (`Bash(git *)`, `Bash(python3 *)`) amounted to arbitrary code execution for a model reading the branch, and the agents' "read-only" shell was a prompt rule | a narrow allowlist, a PreToolUse hook that holds reviewer agents (or, with `CRUCIBLE_STRICT_BASH=1`, the session) to plain read-only git, and a CI example that uses `pull_request`, least-privilege permissions, a pinned crucible commit and no persisted token |
+| Resume files in the shared temp directory were trusted without an owner check, so a planted file could suppress a review | resume and state files live in a per-user 0700 directory and are read only when owned by the user with mode 0600 |
+| CI actions and the Claude Code npm package followed moving tags | pinned to full commit shas and an exact version |

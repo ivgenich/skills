@@ -18,7 +18,10 @@ inside the data as the typographic ’; the scripts treat it as ' when matching 
 Stdin is still accepted when the argument is omitted.
 
 `args` creates the state file and prints its path; every later stage reads and
-updates it, so the orchestrator never has to re-type file lists or hashes.
+updates it, so the orchestrator never has to re-type file lists or hashes. State files
+live in a per-user 0700 directory (`<temp dir>/crucible-<uid>`), and `--state` accepts
+only a file `args` created there: the state carries the --with-tools opt-in, and the
+later stages rewrite or delete the file they are given.
 Python 3.9+ standard library only. Never writes inside the repository.
 """
 from __future__ import annotations
@@ -27,6 +30,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 
@@ -41,14 +45,53 @@ import cru_resume    # noqa: E402
 import cru_scope     # noqa: E402
 import cru_tools     # noqa: E402
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 REFS = os.path.join(os.path.dirname(HERE), "references")
 
 
+STATE_NAME = re.compile(r"^crucible-[a-z0-9_]{8}\.json$")   # what mkstemp makes in `args`
+
+
+class StateError(Exception):
+    pass
+
+
+def _check_state(path: str) -> str:
+    """The --state path, if it is a state file `args` created; else StateError.
+
+    It must sit directly in the per-user directory, be named like mkstemp's output, be a
+    regular file (not a symlink), and be owned by this user with mode 0600. A state file
+    committed to the reviewed repository, or any other JSON with a `parsed` key, would
+    otherwise switch on --with-tools by itself, and `finalize` would delete it.
+    """
+    try:
+        home = os.path.realpath(cru_resume.private_dir())
+    except OSError as exc:
+        raise StateError(str(exc)) from exc
+    if os.path.realpath(os.path.dirname(os.path.abspath(path))) != home or \
+            not STATE_NAME.match(os.path.basename(path)):
+        raise StateError(f"{path} is not a crucible state file (expected {home}/crucible-"
+                         f"<8 characters>.json, as printed by `crucible.py args`)")
+    try:
+        st = os.lstat(path)
+    except OSError as exc:
+        raise StateError(f"cannot read {path}: {exc.strerror}") from exc
+    if not stat.S_ISREG(st.st_mode):
+        raise StateError(f"{path} is not a regular file")
+    if hasattr(os, "getuid") and (st.st_uid != os.getuid() or st.st_mode & 0o077):
+        raise StateError(f"{path} is not a private file of this user")
+    return path
+
+
 def _load(path: str) -> dict:
-    with open(path, encoding="utf-8") as fh:
-        return json.load(fh)
+    text = cru_resume.read_private(_check_state(path))
+    if text is None:
+        raise StateError(f"cannot read {path}")
+    state = json.loads(text)
+    if not isinstance(state, dict) or not isinstance(state.get("parsed"), dict):
+        raise StateError(f"{path} is not a crucible state file (no parsed arguments)")
+    return state
 
 
 def _save(path: str, state: dict) -> None:
@@ -80,7 +123,12 @@ def cmd_args(ns) -> int:
     effort = ns.effort if ns.effort and not ns.effort.startswith("$") else None
     ns.cwd = os.path.abspath(ns.cwd or os.getcwd())
     parsed = cru_args.parse(text, effort, ns.cwd)
-    fd, path = tempfile.mkstemp(prefix="crucible-", suffix=".json")
+    try:
+        home = cru_resume.private_dir()
+    except OSError as exc:
+        print(f"crucible.py args: {exc}", file=sys.stderr)
+        return 2
+    fd, path = tempfile.mkstemp(prefix="crucible-", suffix=".json", dir=home)
     os.close(fd)
     _save(path, {"version": 1, "parsed": parsed, "cwd": ns.cwd or os.getcwd()})
     _print({"state": path, **parsed})
@@ -131,13 +179,15 @@ def cmd_tools(ns) -> int:
         results = cru_tools.run(st["repo"], found, paths)
         st["tool_evidence"] = cru_tools.by_path(results, paths)
         if results:
-            desc = ", ".join(f"{r['name']} ("
+            desc = ", ".join(f"{r['name']} (refused: {r['refused']})" if r.get("refused") else
+                             f"{r['name']} ("
                              + ("timed out" if r["timed_out"] else f"exit {r['exit']}")
                              + f", {len(r['lines'])} lines on reviewed files)" for r in results)
             st["tool_lines"] = [f"Tools: {desc}"]
         else:
-            st["tool_lines"] = ["Tools: none configured and installed for the reviewed "
-                                "files (looked for tsc, go vet, ruff, eslint)."]
+            st["tool_lines"] = ["Tools: none configured here and installed outside the "
+                                "repository for the reviewed files (looked for tsc, go vet, "
+                                "ruff on PATH; eslint is never run)."]
     _save(ns.state, st)
     _print({"lines": st["tool_lines"], "evidence": st["tool_evidence"]})
     return 0
@@ -492,6 +542,9 @@ def main(argv=None) -> int:
         return handler(ns)
     except json.JSONDecodeError as exc:
         print(f"crucible.py {ns.cmd}: stdin is not valid JSON: {exc}", file=sys.stderr)
+        return 2
+    except StateError as exc:
+        print(f"crucible.py {ns.cmd}: refusing --state: {exc}", file=sys.stderr)
         return 2
 
 

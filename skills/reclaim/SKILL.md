@@ -43,7 +43,8 @@ still ask.
   debug logs of sessions that are not running, idle MCP logs.
 - **CONFIRM**: Desktop caches and crash reports, superseded Desktop-bundled builds, dead
   scratchpads, sidecars of still-resumable sessions, gitignored build output in clean worktrees.
-- **WORKTREE**: list each worktree path and branch from the report in the option description.
+- **WORKTREE**: list each worktree path and branch from the report in the option description,
+  with the ignored build directories the report says are removed with it.
 - **VM**: never pre-select. Say in the description that whether Claude Desktop re-downloads the
   image automatically is unverified, and that Desktop should be quit first.
 
@@ -70,6 +71,9 @@ removed worktrees (`git -C <repo> worktree add <path> <ref>` restores one). Then
 
 - A worktree is reclaimable only when the script says so. Never second-guess HOLDS and never
   pass `--force`.
+- A worktree held because "repository config can run commands" may come from an untrusted
+  archive. Do not run git (not even `git status`) in that repository to investigate. Tell the user
+  which repository it is and let them decide.
 - If Claude Desktop is running, its rows are SPARED: offer to rescan after the user quits it.
 - If the real complaint is transcript growth, point to `cleanupPeriodDays` in `settings.json`
   (default 30 days) or `claude purge <project>`. This skill never deletes transcripts.

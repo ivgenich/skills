@@ -1,6 +1,6 @@
 {
   "name": "crucible",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Adversarial multi-agent code review: finder agents with orthogonal lenses, validator agents that try to refute every finding, and a report of only what survives. Read-only.",
   "author": {
     "name": "Ivgeni Chertok",

@@ -313,9 +313,10 @@ Each is a rule, not a heuristic. A finding matching any of these is deleted.
   errors, unused variables, indentation, line length, quote style. Assume CI runs them.
 - Agents never run builds, tests, typechecks, or linters themselves, and do not report
   their failures as findings. A red build is not a code review comment. The one exception
-  is opt-in: with `--with-tools` the orchestrator runs the repository's own configured,
-  installed checkers once (`crucible.py tools`: tsc --noEmit, go vet, ruff check, eslint;
-  no builds, no tests, no installs) and hands their output to validators as evidence. A
+  is opt-in: with `--with-tools` the orchestrator runs the checkers the repository
+  configures and this machine has installed outside it, once (`crucible.py tools`: tsc
+  --noEmit, go vet, ruff check; never eslint; no builds, no tests, no installs) and hands
+  their output to validators as evidence. A
   checker diagnostic still needs a behavioral failure scenario to become a finding.
 - An issue the code explicitly silences (`# noqa`, `eslint-disable`, `@ts-ignore`,
   `// nolint`) unless the silencing itself conceals an S0.

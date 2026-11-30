@@ -31,6 +31,13 @@ invents facts to fill a missing ledger.
                                          mktemp -d "${TMPDIR:-/tmp}/cv-tailor.XXXXXX" makes, as one
                                          python3 call a permission rule can allow (a shell
                                          variable in braces is refused under dontAsk and -p).
+
+Private folders (private_dir, scratch_dir): a folder that holds CV text is created 0700. One that
+already exists is used only when it is a real folder (not a symlink) that you own and no other
+account can write; one that others can merely read is tightened to 0700. Anything else is
+refused, never trusted: on a shared host another account can create a predictable /tmp name
+first. The render scratch defaults to $CV_TAILOR_SCRATCH, else $TMPDIR/cv-tailor-<uid>; when
+that default is unusable a fresh mkdtemp folder replaces it.
 """
 from __future__ import annotations
 
@@ -38,6 +45,7 @@ import glob
 import json
 import os
 import shutil
+import stat
 import sys
 import tempfile
 
@@ -177,6 +185,73 @@ def private_tmp() -> str:
     /tmp path; returns its absolute path."""
     d = os.path.realpath(tempfile.mkdtemp(prefix="cv-tailor."))
     os.chmod(d, 0o700)
+    return d
+
+
+def foreign_writable(st) -> bool:
+    """Writable by another account: world-writable, or group-writable by a group other than the
+    owner's private group (gid == uid, the Debian/Ubuntu user-private-group convention)."""
+    return bool(st.st_mode & 0o002) or (bool(st.st_mode & 0o020) and st.st_gid != st.st_uid)
+
+
+def private_dir(path: str) -> str:
+    """``path`` as a private folder: created 0700 when missing; an existing one must be a real
+    folder (not a symlink) owned by you that no other account can write, and is tightened to 0700.
+    Returns the normalised absolute path; raises ValueError naming what is wrong."""
+    if not path or not os.path.isabs(path):
+        raise ValueError("must be an absolute path (got %r)" % path)
+    path = os.path.normpath(path)
+    if not os.path.lexists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        try:
+            os.mkdir(path, 0o700)
+        except FileExistsError:
+            pass                                  # someone made it meanwhile: checked below
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)                 # O_NOFOLLOW: a symlink at the name is refused
+    except OSError as e:
+        raise ValueError("%s is a symlink or not a folder (%s)" % (path, e.strerror or e))
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISDIR(st.st_mode):
+            raise ValueError("%s is not a folder" % path)
+        if hasattr(os, "getuid") and st.st_uid != os.getuid():
+            raise ValueError("%s belongs to another account (uid %d)" % (path, st.st_uid))
+        if foreign_writable(st):
+            raise ValueError("%s can be written by other accounts (mode %o)" % (path, st.st_mode & 0o777))
+        if st.st_mode & 0o077:
+            os.fchmod(fd, 0o700)
+    finally:
+        os.close(fd)
+    return path
+
+
+_SCRATCH: list = []
+
+
+def scratch_dir() -> str:
+    """The render scratch: $CV_TAILOR_SCRATCH (must pass private_dir, else ValueError), else
+    $TMPDIR/cv-tailor-<uid>, else (that default exists but is unusable) a fresh mkdtemp folder.
+    The default is decided once per process."""
+    explicit = os.environ.get("CV_TAILOR_SCRATCH")
+    if explicit:
+        try:
+            return private_dir(os.path.abspath(os.path.expanduser(explicit)))
+        except (ValueError, OSError) as e:
+            raise ValueError("CV_TAILOR_SCRATCH: %s. Use a private folder of your own, e.g. the one "
+                             "cvconfig.py --mktemp prints" % e)
+    if _SCRATCH:
+        return _SCRATCH[0]
+    base = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    d = os.path.join(base, "cv-tailor-%d" % os.getuid() if hasattr(os, "getuid") else "cv-tailor")
+    try:
+        d = private_dir(d)
+    except (ValueError, OSError) as e:
+        fresh = os.path.realpath(tempfile.mkdtemp(prefix="cv-tailor-", dir=base))
+        print("cv-tailor: %s; using the new private folder %s" % (e, fresh), file=sys.stderr)
+        d = fresh
+    _SCRATCH.append(d)
     return d
 
 

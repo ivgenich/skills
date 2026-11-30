@@ -31,7 +31,6 @@ import shutil
 import statistics
 import subprocess
 import sys
-import tempfile
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -95,18 +94,14 @@ RENDER = os.path.join(HERE, "render.mjs")
 
 
 def scratch_dir() -> str:
-    """$CV_TAILOR_SCRATCH, else $TMPDIR/cv-tailor. It holds the CV's extracted text, so a
-    folder this creates is private (0700); a folder that already exists is left as it is."""
-    d = os.environ.get("CV_TAILOR_SCRATCH") or os.path.join(
-        os.environ.get("TMPDIR") or tempfile.gettempdir(), "cv-tailor"
-    )
-    if not os.path.isdir(d):
-        os.makedirs(d, mode=0o700, exist_ok=True)
-        try:
-            os.chmod(d, 0o700)
-        except OSError:
-            pass
-    return d
+    """$CV_TAILOR_SCRATCH, else $TMPDIR/cv-tailor-<uid> (cvconfig.scratch_dir). It holds the CV's
+    extracted text and the gates trust what they read back from it, so it must be private: made
+    0700, and an existing folder is used only when it is a real folder you own that no other
+    account can write. A $CV_TAILOR_SCRATCH that is not is a usage error (exit 2)."""
+    try:
+        return cvconfig.scratch_dir()
+    except (ValueError, OSError) as e:
+        usage_exit("error: %s" % e)
 
 
 def usage_exit(msg: str):

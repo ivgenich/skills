@@ -15,8 +15,11 @@ CV text never lands world-readable in a shared temp folder.
                reads the PDF with Claude's Read tool, which sees the rendered pages.
   anything else (.doc, .rtf, .pages, .odt, ...): CVTextError asking for PDF, DOCX or plain text.
 
-Refused for safety: a DOCX that is not a zip, an XML part containing <!DOCTYPE or <!ENTITY,
-any member over 20 MB uncompressed, more than 50 MB in total.
+Refused for safety: a DOCX that is not a zip, more than 1000 members, any member over 20 MB
+uncompressed, more than 50 MB in total, a large member that unpacks more than 100 times its packed
+size, a Word XML part over 5 MB, a part that is not UTF-8 (a UTF-16 or UTF-32 part, a NUL byte, or
+an XML declaration naming another encoding), and a part containing <!DOCTYPE or <!ENTITY. The
+DTD check reads the decoded text that the XML parser is then given, so no byte encoding hides one.
 
 Library
   extract(path) -> {"kind": "docx"|"txt"|"md"|"pdf", "text": str|None, "needs_read": bool}
@@ -42,11 +45,17 @@ import xml.etree.ElementTree as ET
 MAX_TEXT_BYTES = 200 * 1024
 MAX_MEMBER_BYTES = 20 * 1024 * 1024
 MAX_TOTAL_BYTES = 50 * 1024 * 1024
+MAX_MEMBERS = 1000
+MAX_XML_BYTES = 5 * 1024 * 1024        # one Word XML part (document, header, footer)
+RATIO_FLOOR = 1024 * 1024              # members this big or bigger must not unpack more than
+MAX_RATIO = 100                        # MAX_RATIO times their packed size (a zip bomb)
 EXPORT_HINT = "export it as PDF, DOCX or plain text"
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
-_UNSAFE = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)", re.I)
+_UNSAFE = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)", re.I)
+# The encoding an XML declaration names, read from the first bytes only (bounded, no backtracking).
+_DECL_ENC = re.compile(rb"\A(?:\xef\xbb\xbf)?\s*<\?xml[^>]{0,200}?encoding\s*=\s*[\"']([A-Za-z0-9._-]{1,40})[\"']")
 
 
 class CVTextError(Exception):
@@ -141,6 +150,9 @@ def _docx_text(path: str) -> str:
         raise CVTextError("cannot open %s: %s; %s" % (os.path.basename(path), e, EXPORT_HINT))
     with zf:
         infos = zf.infolist()
+        if len(infos) > MAX_MEMBERS:
+            raise CVTextError("%s has %d zip members (a Word document has a few dozen); %s"
+                              % (os.path.basename(path), len(infos), EXPORT_HINT))
         total = 0
         for info in infos:
             if info.file_size > MAX_MEMBER_BYTES:
@@ -149,6 +161,11 @@ def _docx_text(path: str) -> str:
             total += info.file_size
         if total > MAX_TOTAL_BYTES:
             raise CVTextError("%s unpacks to over 50 MB; %s" % (os.path.basename(path), EXPORT_HINT))
+        for info in infos:
+            if info.file_size >= RATIO_FLOOR and info.file_size > MAX_RATIO * max(info.compress_size, 1):
+                raise CVTextError("%s has a member that unpacks %d times its packed size (%s); %s"
+                                  % (os.path.basename(path), info.file_size // max(info.compress_size, 1),
+                                     info.filename, EXPORT_HINT))
         names = {i.filename for i in infos}
         if "word/document.xml" not in names:
             raise CVTextError("%s has no word/document.xml, so it is not a Word document; %s"
@@ -156,23 +173,51 @@ def _docx_text(path: str) -> str:
         headers = sorted((n for n in names if re.fullmatch(r"word/header\d*\.xml", n)), key=_part_order)
         footers = sorted((n for n in names if re.fullmatch(r"word/footer\d*\.xml", n)), key=_part_order)
         chunks: list = []
-        for part in headers:
-            chunks.extend(_blocks(_parse(zf, part, path)))
-        body = _parse(zf, "word/document.xml", path).find(W + "body")
-        if body is not None:
-            chunks.extend(_blocks(body))
-        for part in footers:
-            chunks.extend(_blocks(_parse(zf, part, path)))
+        try:
+            for part in headers:
+                chunks.extend(_blocks(_parse(zf, part, path)))
+            body = _parse(zf, "word/document.xml", path).find(W + "body")
+            if body is not None:
+                chunks.extend(_blocks(body))
+            for part in footers:
+                chunks.extend(_blocks(_parse(zf, part, path)))
+        except RecursionError:
+            raise CVTextError("%s nests its XML too deeply to be a Word document; %s"
+                              % (os.path.basename(path), EXPORT_HINT))
     return _tidy("\n".join(chunks))
 
 
-def _parse(zf: zipfile.ZipFile, part: str, path: str):
-    data = zf.read(part)
-    if _UNSAFE.search(data):
-        raise CVTextError("%s contains a DOCTYPE or ENTITY declaration in %s, which a Word "
-                          "document never needs; %s" % (os.path.basename(path), part, EXPORT_HINT))
+def _xml_text(data: bytes, part: str, path: str) -> str:
+    """A Word XML part as the text the parser will read: UTF-8 only. Word writes UTF-8; a UTF-16
+    or UTF-32 part (by BOM, by NUL bytes, or by its declaration) is refused, because the parser
+    would decode it differently from a check that reads bytes."""
+    name = os.path.basename(path)
+    if len(data) > MAX_XML_BYTES:
+        raise CVTextError("%s: %s is over %d MB; %s" % (name, part, MAX_XML_BYTES // (1024 * 1024),
+                                                         EXPORT_HINT))
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")) or b"\x00" in data:
+        raise CVTextError("%s: %s is not UTF-8 (Word writes UTF-8); %s" % (name, part, EXPORT_HINT))
+    m = _DECL_ENC.match(data)
+    if m and m.group(1).lower() not in (b"utf-8", b"utf8"):
+        raise CVTextError("%s: %s declares the encoding %s, not UTF-8; %s"
+                          % (name, part, m.group(1).decode("ascii"), EXPORT_HINT))
     try:
-        return ET.fromstring(data)
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise CVTextError("%s: %s is not valid UTF-8; %s" % (name, part, EXPORT_HINT))
+    if _UNSAFE.search(text):
+        raise CVTextError("%s contains a DOCTYPE or ENTITY declaration in %s, which a Word "
+                          "document never needs; %s" % (name, part, EXPORT_HINT))
+    return text
+
+
+def _parse(zf: zipfile.ZipFile, part: str, path: str):
+    # The checked text itself goes to the parser: a str is always parsed as UTF-8, whatever its
+    # declaration says, so the parser reads exactly the characters _xml_text checked.
+    text = _xml_text(zf.read(part), part, path)
+    text = re.sub(r"\A\s*<\?xml[^>]{0,200}?\?>", "", text, count=1)
+    try:
+        return ET.fromstring(text)
     except ET.ParseError as e:
         raise CVTextError("%s: %s is not valid XML (%s); %s"
                           % (os.path.basename(path), part, e, EXPORT_HINT))

@@ -64,7 +64,7 @@ def _message(f: dict) -> str:
     return " ".join(parts)
 
 
-def sarif(report: dict, version: str = "1.0.0") -> dict:
+def sarif(report: dict, version: str = "1.0.1") -> dict:
     """SARIF 2.1.0 log from a `finalize` report (findings + needs_human)."""
     rules: dict[str, dict] = {}
     results = []

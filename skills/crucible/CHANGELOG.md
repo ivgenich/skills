@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.0.1 — 2026-11-30
+
+Security release. Upgrade if you use `--with-tools`, `--since`, the headless command or the
+sample GitHub Actions workflow.
+
+- `--with-tools` no longer runs checker binaries from the repository under review
+  (`node_modules/.bin`, `.venv/bin`, `venv/bin` or anything else inside it): ruff, tsc and
+  `go vet` are taken only from `PATH` entries outside the repository and run with a minimal
+  environment, without tokens or keys. eslint is no longer run, because it executes its
+  configuration. File arguments follow `--`, and `go vet` runs with cgo off.
+- `--state` accepts only a private state file created by `crucible.py args`, so the
+  `--with-tools` opt-in cannot come from a file supplied by the reviewed branch.
+- Evidence is never read through a symlink or from outside the repository: changed files
+  that are symlinks are skipped, `..` paths are refused, and every working-tree read
+  requires a regular file inside the repository root.
+- The documented headless and CI allowlist no longer grants `Bash(git *)` or
+  `Bash(python3 *)`; it names this plugin's `crucible.py` and read-only git subcommands.
+  A new plugin PreToolUse hook holds the reviewer agents' shell to plain read-only git
+  commands; `CRUCIBLE_STRICT_BASH=1` applies the same rule to a whole headless session.
+- The sample workflow uses `pull_request` (with a warning against
+  `pull_request_target`), least-privilege permissions, no persisted checkout token, a
+  pinned crucible commit, pinned actions and an exact Claude Code version, and ignores the
+  branch's own Claude Code settings and MCP configuration.
+- State and resume files live in a per-user 0700 directory, and a resume file is ignored
+  unless it is owned by the current user with mode 0600.
+- This repository's CI pins its actions to commit shas and Claude Code to an exact
+  version, and validates the plugin with `--strict`.
+
 ## 1.0.0 — 2026-11-29
 
 First public release.

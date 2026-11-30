@@ -183,7 +183,7 @@ Zero reviewable files ⇒ zero agents. The causes are different facts:
 
 ```
 Nothing to review: no changes on <target>. Try /crucible branch.
-Nothing to review: all N changed files were skipped (generated / lockfile / binary / pure move).
+Nothing to review: all N changed files were skipped (generated / lockfile / binary / pure move / symlink).
 Nothing to review: whitespace and formatting only across N files.
 ```
 
