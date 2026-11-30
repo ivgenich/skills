@@ -1,0 +1,84 @@
+# Text shown in docs/assets/demo.gif. Written by `python3 docs/assets/make_demo.py capture`;
+# not edited by hand. Lines starting with `=== ` separate the scenes.
+#
+# scene1: stdout of the command below, run in a throwaway repository rebuilt from the
+#   Setup section of skills/crucible/docs/example-report.md (colour forced on, so the
+#   ANSI escape codes git emits are kept). The diff body is checked against that document.
+# scene2: the whole `## The report` block of skills/crucible/docs/example-report.md, the
+#   final message of a real `/crucible:crucible 2x1` run. The GIF shows a subset of these
+#   lines; make_demo.py lists which (SHOWN_REPORT_LINES).
+=== scene1 $ git diff main -- shop/billing.py
+[1mdiff --git a/shop/billing.py b/shop/billing.py[m
+[1mindex f70c8ff..36a27bb 100644[m
+[1m--- a/shop/billing.py[m
+[1m+++ b/shop/billing.py[m
+[36m@@ -3,6 +3,12 @@[m
+ [m
+ def apply_discount(total_cents: int, percent: int) -> int:[m
+     """Return total after a percentage discount. percent must be 0..100."""[m
+[31m-    if not 0 <= percent <= 100:[m
+[31m-        raise ValueError("percent out of range")[m
+     return total_cents - (total_cents * percent) // 100[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef bulk_total(prices_cents: list[int], percent: int) -> int:[m
+[32m+[m[32m    """Sum of every price in the basket after the discount; an empty basket is 0."""[m
+[32m+[m[32m    total = 0[m
+[32m+[m[32m    for i in range(1, len(prices_cents)):[m
+[32m+[m[32m        total += prices_cents[i][m
+[32m+[m[32m    return apply_discount(total, percent)[m
+=== scene2 > /crucible:crucible 2x1
+Scope: branch (committed + uncommitted vs base) | 2 reviewers × 1 validators
+Target: skipped upstream origin/feature/bulk-discount — it is this branch's own copy, not a base.
+Reviewed 2/2 files at b365224 | 2 reviewers × 1 validators
+Status: PASS — no S0 finding survived.
+Resume: re-review only what changes next with --since f122c63de533
+
+S1  removed-validation  CONFIRMED (1-vote: 1 cannot-refute / 0 refuted)
+    shop/billing.py:6
+    Evidence:  return total_cents - (total_cents * percent) // 100
+    Removed:   if not 0 <= percent <= 100:
+    Mechanism: The percent range check and its ValueError were deleted with no replacement;
+               the docstring still says percent must be 0..100, so the documented contract
+               is unenforced and out-of-range percent yields negative or increased totals
+               silently. Guard was added in 87520bd billing: apply_discount (initial commit,
+               not a bug fix).
+    Repro:     Given apply_discount(1000, 150), shop/billing.py:6 -> returns -500 instead of
+               raising ValueError; apply_discount(1000, -50) -> returns 1500.
+    Fix:       Restore if not 0 <= percent <= 100: raise ValueError("percent out of range")
+               at the top of apply_discount.
+
+S1  off-by-one  CONFIRMED (1-vote: 1 cannot-refute / 0 refuted)
+    shop/billing.py:12
+    Evidence:  for i in range(1, len(prices_cents)):
+    Mechanism: The loop starts at index 1, so prices_cents[0] is never added, contradicting
+               the docstring Sum of every price in the basket; every non-empty basket is
+               short by its first item and a one-item basket totals 0.
+    Repro:     Given bulk_total([500], 10), shop/billing.py:12 -> range(1, 1) is empty,
+               returns 0 instead of 450; bulk_total([100, 200], 10) returns 180 instead of
+               270.
+    Fix:       Replace the index loop with total = sum(prices_cents).
+
+S2  missing-validation  CONFIRMED (1-vote: 1 cannot-refute / 0 refuted)
+    shop/billing.py:9
+    Evidence:  def bulk_total(prices_cents: list[int], percent: int) -> int:
+    Mechanism: New public entry point passes percent unvalidated to apply_discount, which no
+               longer validates it; neither function checks the range.
+    Repro:     Given bulk_total([0, 1000], 200), shop/billing.py:14 -> apply_discount(1000,
+               200) returns -1000 with no error.
+    Fix:       Validate 0 <= percent <= 100 in apply_discount (or bulk_total) and raise
+               ValueError otherwise.
+
+S2  missing-test  CONFIRMED (1-vote: 1 cannot-refute / 0 refuted)
+    tests/test_billing.py:10
+    Evidence:  assert bulk_total([], 10) == 0
+    Mechanism: The only test of the new function uses an empty basket, which cannot detect
+               the loop starting at index 1 and skipping the first price; no test calls
+               bulk_total with a non-empty list.
+    Repro:     Given bulk_total([1000], 0), shop/billing.py:12 -> returns 0 instead of 1000;
+               bulk_total([500, 500], 0) returns 500; the suite still passes.
+    Fix:       Add a non-empty-basket test such as assert bulk_total([1000, 2000], 10) ==
+               2700.
+
++1 lower-severity findings suppressed.
+=== end

@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  Source of docs/assets/social-preview.png (GitHub social preview, 1280x640).
+  Render with headless Chrome at a 1280x640 window and device scale factor 1:
+    chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+      --window-size=1280,640 --screenshot=social-preview.png social-preview.html
+  Fonts are system fonts (monospace: SF Mono or Menlo; text: the system UI font),
+  so a render on another OS will differ slightly.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ivgenich/skills</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --text: #e6edf3;
+    --dim: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --rule: #30363d;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; background: var(--bg); }
+  body {
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    padding: 64px 80px 0 80px;
+  }
+  h1 {
+    font-family: var(--mono);
+    font-size: 96px;
+    line-height: 104px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    white-space: nowrap;
+  }
+  h1 .owner { color: var(--dim); font-weight: 400; }
+  .tagline {
+    margin-top: 18px;
+    font-size: 44px;
+    line-height: 54px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .rule { margin-top: 38px; height: 2px; background: var(--rule); }
+  .grid {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: 560px 560px;
+    row-gap: 34px;
+  }
+  .name {
+    font-family: var(--mono);
+    font-size: 50px;
+    line-height: 58px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .name .slash { color: var(--green); }
+  .what {
+    margin-top: 4px;
+    font-size: 38px;
+    line-height: 44px;
+    font-weight: 500;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <h1><span class="owner">ivgenich/</span>skills</h1>
+  <p class="tagline">Claude Code skills with tests, evals and CI</p>
+  <div class="rule"></div>
+  <div class="grid">
+    <div><div class="name"><span class="slash">/</span>crucible</div><div class="what">adversarial code review</div></div>
+    <div><div class="name"><span class="slash">/</span>reclaim</div><div class="what">safe Claude disk cleanup</div></div>
+    <div><div class="name"><span class="slash">/</span>job-scan</div><div class="what">scored daily job digest</div></div>
+    <div><div class="name"><span class="slash">/</span>cv-tailor</div><div class="what">fact-backed CV tailoring</div></div>
+  </div>
+</body>
+</html>
