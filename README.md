@@ -46,6 +46,18 @@ Add this repository as a plugin marketplace, then install the skill you want:
 /plugin install cv-tailor@ivgenich-skills
 ```
 
+Or use the [`skills`](https://github.com/vercel-labs/skills) CLI, which copies skill folders into
+your project (tested with Claude Code):
+
+```bash
+npx skills add ivgenich/skills --list             # show the four skills
+npx skills add ivgenich/skills --skill reclaim    # install one
+```
+
+This route installs only each skill's own folder. crucible then runs without its reviewer agent
+and its report says `Degraded:` until you copy `agents/crucible-reviewer.md` as in the lines below,
+and cv-tailor still needs its one Node package (`scripts/install-deps.sh`).
+
 Or copy a skill folder by hand:
 
 ```bash
