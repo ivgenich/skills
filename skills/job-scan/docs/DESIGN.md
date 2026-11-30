@@ -90,6 +90,14 @@ id from which a clean link is rebuilt. Nothing in the skill opens a `linkedin.co
 - **One email per run, to one configured recipient, with exactly the text the digest step
   produced.** The digest step stores a hash of its subject and body; a send that does not match
   is refused. With no recipient configured, nothing is sent.
+- **A run's session stays fenced after the run (1.0.1).** The mail and ads a run read stay in its
+  context after `run-finish` or `run-fail`, so an instruction planted in one could act once the
+  run's allowlist was gone. Every run end, manual or scheduled, now leaves a 12-hour post-run fence
+  on the sessions the run held: no mail, no file writes, no publishing, no setup or tracker
+  changes. The skill no longer pre-approves `send_message`, so a manual send asks the user first.
+  Changing the recipient once it is set, and lifting the fence, are commands the user types in a
+  terminal; the guard refuses both from Claude everywhere. The tracker URL can only be a claude.ai
+  Artifact.
 
 ## Lessons that shaped the rules
 

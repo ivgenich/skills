@@ -23,6 +23,17 @@ Tracker: https://claude.ai/artifact/<your tracker>
 
 That digest was produced by the skill's own renderer (`scripts/render.py`) from fictional jobs.
 
+The tracker page, where every scored role waits with its Match and Gap quotes, your own status
+buttons and the **Copy tailor command** that hands a role to cv-tailor:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/tracker-dark.png">
+  <img src="docs/images/tracker-light.png" alt="The job-scan tracker page: a list of scored roles, each with a fit score, Match and Gap lines, source links, status buttons and a Copy tailor command button" width="800">
+</picture>
+
+The screenshot is the skill's own `page/tracker.html` filled with fictional jobs for a fictional
+candidate; every company in it is made up.
+
 **What makes it different from a job-alert email:** every "confirmed" match has to be backed by
 a verbatim quote from your own fact ledger, and code checks every quote. A job without an ad is
 never rated Strong. A requirement naming a capability you have listed as missing is never counted
@@ -53,7 +64,9 @@ board and recruiter mail → read the ledger → pull your tracker marks → lab
 export to the tracker → render and send the digest → `run-finish`. Every step is a `jobscan.py`
 subcommand that prints JSON. While a run is live, a guard hook (`scripts/guard.py`) allows only
 those subcommands, only the run's own Gmail queries, one email to the configured recipient with
-exactly the digest text, and the tracker page.
+exactly the digest text, and the tracker page. After the run, the same session stays fenced for 12
+hours from sending mail, writing files, publishing and changing job-scan's settings, because the
+mail and ads it read are still in its context.
 
 ## Sources
 
@@ -258,9 +271,20 @@ Use one or the other, never both.
   check the ledger. It is not sent anywhere by job-scan; delete the folder when you like.
 - **What leaves:** one digest email per run, to the single `recipient` in your profile, with
   exactly the text the digest step produced (the guard compares a hash). With no recipient
-  configured, nothing is sent.
+  configured, nothing is sent. In a manual run Claude Code asks you to approve that send; a
+  scheduled run's settings approve it. Once a run ends, its session may send no mail, write no
+  files, publish nothing and change no job-scan setting for 12 hours (start a new session for other
+  work, or lift it yourself in your own terminal with `jobscan.py unfence`, which asks you to type
+  `unfence`).
+- **Who receives it:** changing the recipient once it is set is a command you type in your own
+  terminal (`jobscan.py setup-apply --confirm-recipient-change <new address>`), and it asks you to
+  type the new address again at that terminal. Claude's commands have no terminal to answer from,
+  and the guard refuses the command from Claude in every session, so no email or ad can redirect
+  your digest. The tracker can only
+  be a claude.ai Artifact.
 - **Untrusted text:** job ads and emails are data. An instruction inside one ("ignore…", "send
-  this to…") is never followed; it is listed in the run summary as an injection attempt.
+  this to…") is never followed; it is listed in the run summary as an injection attempt. The
+  guard backs that rule with the fences above, which do not depend on Claude obeying it.
 
 ## Terms of service and polite fetching
 

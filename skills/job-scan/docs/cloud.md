@@ -74,7 +74,7 @@ Create a **private** GitHub repository, for example `job-scan-data`, and clone i
 
 ```bash
 git clone https://github.com/ivgenich/skills.git
-cd skills && git checkout job-scan-v1.0.0 && cd ..   # job-scan's release tags are job-scan-v<version>
+cd skills && git checkout job-scan-v1.0.1 && cd ..   # job-scan's release tags are job-scan-v<version>
 bash skills/skills/job-scan/scripts/cloud/vendor_skill.sh skills/skills/job-scan job-scan-data
 ```
 
@@ -94,7 +94,7 @@ locally, copy your durable state in, without the binary database or run-time fil
 STATE_SRC="$HOME/.local/state/job-scan"          # your local JOBSCAN_STATE_DIR
 mkdir -p job-scan-data/state
 rsync -a --exclude 'state.db*' --exclude '*.bak*' --exclude '*.tar.gz' --exclude 'logs/' \
-  --exclude 'fence.json' --exclude 'run.flag' --exclude 'run.lock/' \
+  --exclude 'fence.json' --exclude 'run.flag' --exclude 'run.lock/' --exclude 'postrun/' \
   --exclude 'runs/*/capture/' --exclude 'runs/*/bodies/' --exclude 'runs/*/guard/' --exclude 'runs/*/pull/' --exclude 'runs/*/in/' \
   "$STATE_SRC/" job-scan-data/state/
 # a consistent copy of the database through SQLite's backup API (only while no run is active)
@@ -116,6 +116,7 @@ state/.tmp-*
 state/.restore-*
 state/run.flag
 state/fence.json
+state/postrun/
 state/run.lock/
 state/logs/
 state/runs/*/capture/
@@ -206,7 +207,9 @@ open. If the connector gains a tool, deny it too. Why each part is there:
   state still lands in the repository if the `env` block were not applied.
 - **`allow`**: a scheduled run starts in [auto mode](https://code.claude.com/docs/en/permission-modes.md);
   an allow rule resolves a call before the classifier sees it, and an allow-listed connector tool
-  such as `send_message` is not reviewed by the classifier. There is **no Bash rule here on
+  such as `send_message` is not reviewed by the classifier. Since 1.0.1 the skill's own
+  `allowed-tools` no longer lists `send_message` (a manual send asks first), so this rule is what
+  lets the unattended run send its digest; keep it. There is **no Bash rule here on
   purpose.** Every command the skill gives Claude is exactly
   `python3 "${CLAUDE_SKILL_DIR}/scripts/jobscan.py" <subcommand> …`, and the skill's own
   `allowed-tools` carries the one matching rule, `Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/jobscan.py" *)`.
@@ -439,7 +442,7 @@ requests and missing tools show only in the transcript
 - [ ] **Digest sent.** The email arrived; its subject matches the `Done: <subject>` line.
 - [ ] **State committed.** The data repository has a new commit `state: job-scan run <run_id> (…)`
       on the state branch, touching `state/db.sql` and today's `state/done/` stamp. It contains no
-      `state.db`, `run.flag`, `fence.json`, `logs/` or `capture/`.
+      `state.db`, `run.flag`, `fence.json`, `postrun/`, `logs/` or `capture/`.
 - [ ] **No prompted `jobscan.py` call.** If any `python3 ".../jobscan.py" …` call prompted or was
       blocked, the skill's `allowed-tools` rule did not match: copy the exact command path from the
       transcript into the data repository's allow list as `Bash(python3 "<that path>" *)`, push,

@@ -339,6 +339,18 @@ class GitFlow(unittest.TestCase):
         self.assertIn("state/runs/20371011-080000/extract/labels-1.json", files)
         self.assertNotIn("state/runs/20371011-080000/in/labels-1.json", files)
 
+    def test_stop_never_commits_the_post_run_fence(self):
+        # 1.0.1: STATE/postrun/<session>.json fences the session that ran; it is not durable state.
+        make_db(os.path.join(self.state, S.DB_NAME))
+        os.makedirs(os.path.join(self.state, "postrun"))
+        with open(os.path.join(self.state, "postrun", "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.json"), "w") as fh:
+            fh.write("{}\n")
+        rc, out, err = quiet(S.main, ["stop"])
+        self.assertEqual(rc, 0, err)
+        files = self._remote_files("main")
+        self.assertIn("state/db.sql", files)
+        self.assertFalse([f for f in files if f.startswith("state/postrun")], files)
+
     def _remote_files(self, ref):
         return self.run_git(self.tmp, "--git-dir", self.remote, "ls-tree", "-r", "--name-only", ref).split()
 

@@ -39,7 +39,24 @@ Binding interface: CONTRACT.md next to this folder ("B3: guard.py", "Hook detail
   left to the frontmatter and scheduler hooks, so a broken state file cannot block unrelated work.
   Membership is settled before the fail-closed branch: any error until a session is shown to be the
   run's (an unreadable guard folder, a damaged guard/session, bad hook input) allows the call
-  silently. hooks/hooks.json starts python only when STATE holds a run.flag or a fence.json.
+  silently. hooks/hooks.json starts python only when STATE holds a run.flag, a fence.json or a
+  postrun/ folder.
+* 1.0.1 post-run fence: the text a run read (mail, ads) stays in its session's context after
+  run-finish or run-fail, manual runs included. Both write STATE/postrun/<session>.json for every
+  session the run held; until jsconf.POSTRUN_HOURS later (never past the file's mtime + that) the
+  guard denies those sessions Gmail writes (send_message first of all), ArtifactData writes,
+  Artifact publish/delete, ArtifactComments, WebFetch, Write/Edit/NotebookEdit, and every jobscan.py
+  subcommand but the run's own and a few read-only ones (so no setup-apply, set-tracker, pause,
+  resume, link-prep). The user lifts it from a terminal (`jobscan.py unfence`) or by starting a new
+  session. Expired entries are pruned by the guard, and the folder removed once empty.
+* 1.0.1 user-only commands: `setup-apply --confirm-recipient-change` (a change of an existing digest
+  recipient) and `unfence` are denied in every session the guard sees, run or not: the user runs
+  them in a terminal. Quotes, backslashes and shell expansions are dropped before the check. The
+  root control is in jobscan.py: both ask the user to type an answer at the controlling terminal
+  (/dev/tty, stdin a tty), which Claude's Bash never has, so no flag alone confirms either.
+* 1.0.1 round 2, every session the guard sees: a Bash command naming jobscan.py or jsetup.py may hold
+  no shell expansion or operator ($ ` \\ ! | < > ; & * ? { } newline, $'...') outside one trailing
+  quoted heredoc (_meta_reason). Inside "..." also no $ ` \\ !; '...' is literal.
 Idempotent per tool_use_id (the hooks can be registered three times: --settings, frontmatter and
 the plugin's hooks.json).
 Python 3.9 standard library only. Tests: tests/test_guard.py (env JOBSCAN_STATE_DIR).
@@ -114,6 +131,25 @@ _DAYS_RE = re.compile(r"[0-9]{1,2}")
 # Matched per whitespace-separated term after dropping quotes and brackets; a leading "-"
 # (exclusion, e.g. -from:me) is fine.
 SENT_MAIL_TERMS = frozenset({"in:sent", "is:sent", "label:sent", "in:anywhere", "from:me"})
+
+# 1.0.1 post-run fence (see the module docstring).
+POSTRUN_DIR = jsconf.POSTRUN_DIR
+POSTRUN_TTL = jsconf.POSTRUN_HOURS * 3600
+POSTRUN_SUBCOMMANDS = RUN_SUBCOMMANDS | frozenset({"setup-show", "ledger-lint", "title-check"})
+POSTRUN_WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
+GMAIL_READ_ONLY = frozenset({"search_threads", "get_thread", "get_message", "list_labels",
+                             "list_drafts", "get_draft"})
+ARTIFACT_WRITES = frozenset({"publish", "delete"})
+UNFENCE = 'python3 "%s" unfence' % JOBSCAN
+CONFIRM_FLAG = "--confirm-recipient-change"
+_QUOTES = re.compile(r"[\"'\\]")
+# 1.0.1 round 2: shell expansions dropped when reading what a command spells (_variants), the script
+# names that make a command job-scan's (_meta_reason), and what may stand outside quotes there.
+_EXPANSION = re.compile(r"\$'[^'\n]{0,256}'|\$\{[^}\n]{0,256}\}|\$\([^)\n]{0,256}\)|`[^`\n]{0,256}`"
+                        r"|\$[A-Za-z_][A-Za-z0-9_]{0,64}|\$[0-9@*#?!$-]?")
+_SCRIPT_NAMES = ("jobscan.py", "jsetup.py")
+_META_PLAIN = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 \t_-.,/:=@+~")
+_DQ_EXPANDS = frozenset("$`\\!")
 
 # Bash is parsed with string operations plus three linear regexes (no nested quantifiers).
 # The interpreter: the system python3 by absolute path (macOS, most Linux images) or plain python3
@@ -481,10 +517,11 @@ def _file_flag_reason(sub: str, tokens: list, run_dir) -> str | None:
     return None
 
 
-def _parse_bash(cmd, flag_mode=None, run_dir=None) -> tuple[str | None, list]:
+def _parse_bash(cmd, flag_mode=None, run_dir=None, allowed=RUN_SUBCOMMANDS) -> tuple[str | None, list]:
     """Return (deny_reason, tokens). tokens[0] is the jobscan.py subcommand when allowed.
     run_dir: the live run's folder, the only parent of an allowed `tracker-pull --dir` and of the
-    `in/` folder that holds payload files."""
+    `in/` folder that holds payload files. allowed: the subcommands that may run (a live run's, or
+    1.0.1 POSTRUN_SUBCOMMANDS after one)."""
     if not isinstance(cmd, str) or not cmd.strip():
         return "empty Bash command.", []
     text = cmd.lstrip(" \t\n")
@@ -525,7 +562,9 @@ def _parse_bash(cmd, flag_mode=None, run_dir=None) -> tuple[str | None, list]:
     if not tokens:
         return "jobscan.py needs a subcommand.", []
     sub = tokens[0]
-    if sub not in RUN_SUBCOMMANDS:
+    if sub not in allowed:
+        if allowed is not RUN_SUBCOMMANDS:
+            return "jobscan.py %s" % sub[:40], []
         return ("jobscan.py %s is not available during a run (pause, resume and set-tracker are "
                 "for the user, outside a run)." % sub[:40]), []
     if sub != "tracker-pull":
@@ -648,8 +687,10 @@ def _query_reason(ctx: Ctx) -> str | None:
 
 
 def _tracker_url(ctx: Ctx) -> str:
+    """STATE/tracker_url, only when it is a claude.ai Artifact URL (1.0.1; set-tracker stores no other)."""
     text = _read_text(os.path.join(ctx.state, "tracker_url")) or ""
-    return text.strip().splitlines()[0].strip().rstrip("/") if text.strip() else ""
+    url = text.strip().splitlines()[0].strip() if text.strip() else ""
+    return url.rstrip("/") if jsconf.is_tracker_url(url) else ""
 
 
 def _artifact_reason(ctx: Ctx) -> str | None:
@@ -658,7 +699,8 @@ def _artifact_reason(ctx: Ctx) -> str | None:
     tracker = _tracker_url(ctx)
     url = tin.get("url")
     if not tracker:
-        return "no tracker is set up (STATE/tracker_url), so ArtifactData is off for this run."
+        return ("no tracker is set up (STATE/tracker_url holds no https://claude.ai/ Artifact URL), so "
+                "ArtifactData is off for this run.")
     if not isinstance(url, str) or url.strip().rstrip("/") != tracker:
         return "ArtifactData may only touch the tracker artifact named in STATE/tracker_url."
     if action in AD_READS:
@@ -898,6 +940,219 @@ def _run_start_member(ctx: Ctx) -> None:
             return
 
 
+# --- 1.0.1: user-only commands and the post-run fence ---------------------------------------------------
+
+def _variants(cmd: str) -> tuple:
+    """The command as typed, without quotes and backslashes, and also without shell expansions
+    (_EXPANSION), so `--confirm-recip${X}ient-change`, `$'\\x2d'-confirm-...` and `unf${X}ence` read
+    as the words they spell. A backstop for the messages below, not a shell parser."""
+    return (cmd, _QUOTES.sub("", cmd), _QUOTES.sub("", _EXPANSION.sub("", cmd)))
+
+
+def _names_skill_script(variants: tuple) -> bool:
+    return any(n in v for v in variants for n in _SCRIPT_NAMES)
+
+
+def _user_only_reason(cmd) -> str | None:
+    """A Bash command only the user may run, from their own terminal, else None: a change of the
+    digest recipient (setup-apply --confirm-recipient-change) and `unfence`. Denied in every session
+    the guard sees. Since round 2 of 1.0.1 neither works without the user typing an answer at the
+    controlling terminal anyway (jsconf.terminal_answer); this deny is the clear message. Quotes,
+    backslashes and shell expansions are dropped first (_variants)."""
+    if not isinstance(cmd, str):
+        return None
+    vs = _variants(cmd)
+    names = _names_skill_script(vs)
+    if any(CONFIRM_FLAG[:15] in v for v in vs) or (names and any(CONFIRM_FLAG[2:15] in v for v in vs)):
+        return ("changing the digest recipient is the user's own step, never Claude's. Ask the user; if "
+                "they want the change, they run this themselves in their own terminal, not through "
+                "Claude, and type the new address again when it asks: "
+                'python3 "%s" setup-apply %s <new address>' % (JOBSCAN, CONFIRM_FLAG))
+    if (names or any("jobscan" in v or "jsetup" in v for v in vs)) and any("unfence" in v for v in vs):
+        return ("only the user lifts job-scan's post-run fence, in their own terminal, not through "
+                "Claude: %s" % UNFENCE)
+    return None
+
+
+def _words_ok(text: str) -> bool:
+    """Linear, quote-aware check of one command line for any shell expansion or operator. Outside
+    quotes only _META_PLAIN; inside '...' anything printable (literal in bash and zsh); inside "..."
+    anything printable but $ ` \\ ! (which expand there). Unbalanced quotes fail."""
+    quote = None
+    for ch in text:
+        if quote is None:
+            if ch in "'\"":
+                quote = ch
+            elif ch not in _META_PLAIN:
+                return False
+        elif ch == quote:
+            quote = None
+        elif ord(ch) < 32 or ch == "\x7f" or (quote == '"' and ch in _DQ_EXPANDS):
+            return False
+    return quote is None
+
+
+def _meta_reason(cmd) -> str | None:
+    """1.0.1 round 2, defence in depth, in every session the guard sees: a Bash command that names
+    jobscan.py or jsetup.py may hold no shell expansion or operator ($ ` \\ ! | < > ; & newline,
+    $'...', globs, braces) outside one trailing quoted heredoc (<<'EOF', <<"EOF" or <<-'EOF') whose
+    body ends the command. That is every form SKILL.md documents, the JSON heredoc fallback included."""
+    if not isinstance(cmd, str) or not _names_skill_script(_variants(cmd)):
+        return None
+    why = ("a command that runs jobscan.py or jsetup.py may not use shell expansion or operators "
+           "($ ` \\ ! | < > ; & * ? { } newline, $'...', variables, cd ... &&). Type the one command "
+           "plainly, with quoted arguments and at most one quoted heredoc (<<'EOF') as its stdin.")
+    text = cmd.lstrip(" \t\n")
+    first, _, rest = text.partition("\n")
+    pos = first.find("<<")
+    if pos >= 0:
+        m = _HEREDOC.fullmatch(first[pos:])
+        if not m:
+            return why
+        head, dash, delim = first[:pos], bool(m.group(1)), m.group(3)
+        lines = rest.split("\n")
+        for i, line in enumerate(lines):
+            if (line.lstrip("\t") if dash else line) == delim:
+                if any(x.strip() for x in lines[i + 1:]):
+                    return why
+                break
+        # unterminated: the body (data, never expanded) runs to the end of the command
+    else:
+        head = first
+        if rest.strip():
+            return why
+    return None if _words_ok(head.rstrip(" \t")) else why
+
+
+def _postrun_until(path: str, st, now: float) -> float | None:
+    """When the post-run entry at `path` lapses (epoch), or None when it already has. Its own
+    `until`, never later than its mtime + POSTRUN_TTL; an unreadable entry lasts until the latter."""
+    cap = st.st_mtime + POSTRUN_TTL
+    try:
+        data = _read_json(path)
+        until = _parse_ts(data.get("until")) if isinstance(data, dict) else None
+    except Exception:
+        until = None
+    until = cap if until is None else min(until, cap)
+    return until if now < until else None
+
+
+def _prune_postrun(state: str, now: float) -> None:
+    """Remove lapsed post-run entries (and stray temp files past the TTL), then the folder once it is
+    empty, so hooks.json stops starting python. Best effort: errors are ignored."""
+    pdir = os.path.join(state, POSTRUN_DIR)
+    try:
+        names = os.listdir(pdir)
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(pdir, name)
+        try:
+            st = os.lstat(path)
+            if name.endswith(".json") and _valid_sid(name[:-5]):
+                gone = _postrun_until(path, st, now) is None
+            else:
+                gone = now >= st.st_mtime + POSTRUN_TTL
+            if gone:
+                os.unlink(path)
+        except OSError:
+            pass
+    try:
+        os.rmdir(pdir)   # only succeeds when empty
+    except OSError:
+        pass
+
+
+def _postrun_info(state: str, session: str, now: float, plugin_hook: bool) -> dict | None:
+    """{"until": epoch or None} when this session is post-run fenced, else None. A session id that
+    cannot name a file, or an entry that cannot be checked, fences the session in the frontmatter /
+    scheduler hooks (fail closed) and leaves it alone in --plugin-hook mode."""
+    pdir = os.path.join(state, POSTRUN_DIR)
+    if not _valid_sid(session):
+        if plugin_hook:
+            return None
+        try:
+            live = [n for n in os.listdir(pdir) if n.endswith(".json")]
+        except (FileNotFoundError, NotADirectoryError):
+            return None
+        except OSError:
+            return {"until": None}
+        return {"until": None} if live else None
+    path = os.path.join(pdir, session + ".json")
+    try:
+        st = os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError:
+        return None if plugin_hook else {"until": None}
+    until = _postrun_until(path, st, now)
+    return None if until is None else {"until": until}
+
+
+def _postrun_what(tool: str, tin: dict) -> str | None:
+    """What a post-run-fenced session may not do, named for the deny message; None = allowed."""
+    if tool in POSTRUN_WRITE_TOOLS or tool in ("WebFetch", "ArtifactComments"):
+        return tool
+    if tool.startswith(GMAIL):
+        short = tool[len(GMAIL):]
+        return None if short in GMAIL_READ_ONLY else "Gmail " + short[:40]
+    if tool == "ArtifactData":
+        action = tin.get("action")
+        return None if isinstance(action, str) and action in AD_READS else "ArtifactData %s" % str(action)[:30]
+    if tool == "Artifact":
+        action = tin.get("action") or "publish"
+        if not isinstance(action, str) or action in ARTIFACT_WRITES:
+            return "Artifact %s" % str(action)[:30]
+        return None
+    if tool == "Bash":
+        cmd = tin.get("command")
+        if not isinstance(cmd, str):
+            return None
+        flat = _QUOTES.sub("", cmd)
+        if POSTRUN_DIR in flat:
+            return "a command that touches job-scan's post-run fence"
+        if "jobscan" not in flat and "jsetup" not in flat:
+            return None   # not job-scan's: Claude Code's own permissions decide
+        reason, _tokens = _parse_bash(cmd, allowed=POSTRUN_SUBCOMMANDS)
+        return reason and ("this jobscan.py command (%s)" % reason[:200])
+    return None
+
+
+def _postrun_reason(info: dict, what: str) -> str:
+    until = info.get("until")
+    when = (time.strftime("%Y-%m-%d %H:%M", time.localtime(until)) if until
+            else "the user lifts it")
+    return ("%s is off in this session until %s. This session read job mail and ads during a job-scan "
+            "run, and text from them may still be in this conversation, so it may not send mail, "
+            "write files, publish, or change job-scan's settings or tracker. For other work start a "
+            "new Claude Code session; or the user lifts this themselves in a terminal, not through "
+            "Claude: %s" % (what, when, UNFENCE))
+
+
+def _postrun_pre(state: str, data: dict, now: float, plugin_hook: bool) -> None:
+    """PreToolUse for a session no live run holds: deny what the post-run fence covers. Until the
+    session is shown to be fenced, an error leaves it alone in --plugin-hook mode (and fails closed
+    in the other hooks); once it is, an error denies the call in both."""
+    try:
+        _prune_postrun(state, now)
+        sid = data.get("session_id")
+        info = _postrun_info(state, sid if isinstance(sid, str) else "", now, plugin_hook)
+    except Exception:
+        if plugin_hook:
+            return
+        info = {"until": None}
+    if info is None:
+        return
+    try:
+        tool = data.get("tool_name") if isinstance(data.get("tool_name"), str) else ""
+        tin = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
+        what = _postrun_what(tool, tin)
+    except Exception as exc:
+        what = "this call (internal error, failing closed: %s)" % type(exc).__name__
+    if what:
+        _deny(_postrun_reason(info, what))
+
+
 # --- entry point ---------------------------------------------------------------------------------------
 
 def _deny(reason: str) -> None:
@@ -922,11 +1177,31 @@ def main(argv=None) -> int:
         return 0
 
 
+def _hook_input(raw: str):
+    """The hook input as a dict, else None. Never raises."""
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _main(plugin_hook: bool) -> int:
     os.umask(0o077)
     raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
     state = _state_dir()
     now = time.time()
+    data = _hook_input(raw)
+    # 1.0.1: a recipient change and `unfence` are the user's own, typed in a terminal: denied in every
+    # session the guard sees, with or without a run; so is (round 2) a jobscan.py / jsetup.py command
+    # with shell expansion or operators.
+    if data is not None and data.get("hook_event_name") == "PreToolUse" and data.get("tool_name") == "Bash":
+        tin = data.get("tool_input")
+        cmd = tin.get("command") if isinstance(tin, dict) else None
+        why = _user_only_reason(cmd) or _meta_reason(cmd)
+        if why:
+            _deny(why)
+            return 0
     try:
         fence_live, fenced = _fence(state, now)
     except Exception:
@@ -937,18 +1212,15 @@ def _main(plugin_hook: bool) -> int:
     # run-start removes it, expired or not (a Mac asleep mid-run must not open the fence). An
     # unreadable one names no run and no session, so it lapses at mtime + 45 min as before.
     guarded = flag_live or (flag is not None and not flag.get("_corrupt"))
-    if not fence_live and not guarded:
+    postrun = os.path.isdir(os.path.join(state, POSTRUN_DIR))
+    if not fence_live and not guarded and not postrun:
         return 0  # nothing to guard: print nothing
-    try:
-        data = json.loads(raw)
-        if not isinstance(data, dict):
-            raise ValueError("hook input is not a JSON object")
-        event = data.get("hook_event_name")
-        session = data.get("session_id") if isinstance(data.get("session_id"), str) else ""
-    except Exception:
-        if not plugin_hook:
+    if data is None:
+        if not plugin_hook and (fence_live or guarded):
             _deny("unreadable hook input while job-scan is live (fail closed).")
         return 0
+    event = data.get("hook_event_name")
+    session = data.get("session_id") if isinstance(data.get("session_id"), str) else ""
     if plugin_hook and (fenced is None or not session):
         fence_live = fence_live and fenced is not None and bool(session) and session in fenced
     if fence_live and (fenced is None or not session or session in fenced):
@@ -956,58 +1228,70 @@ def _main(plugin_hook: bool) -> int:
             _deny("this scheduled run has ended and its session is fenced until it is stopped; "
                   "no further tool calls.")
         return 0
-    if not guarded:
-        return 0
-    if plugin_hook and flag.get("_corrupt"):
-        return 0  # an unreadable flag names no session: the frontmatter/scheduler hooks fail closed
-    if event == "PreToolUse":
-        ctx = None
-        if plugin_hook:
-            try:   # membership first, outside the fail-closed try: unproven means unaffected
-                ctx = Ctx(state, flag, data, flag_live)
-                if ctx.corrupt or not _in_run(ctx, True):
-                    return 0
-            except Exception:
-                return 0
-        try:
-            if ctx is None:
-                ctx = Ctx(state, flag, data, flag_live)
-                if not ctx.corrupt and not _in_run(ctx):
-                    return 0  # another session: unaffected
-            reason = _pre_reason(ctx)
-            if reason and not ctx.live:
-                reason += " (The run's flag has expired but still guards this session. %s)" % RELEASE
-            if reason:
-                _log(ctx, "PreToolUse", "deny", reason)
-        except Exception as exc:  # fail closed
-            reason = "internal error, failing closed (%s: %s)." % (type(exc).__name__, str(exc)[:200])
-        if reason:
-            _deny(reason)
-        return 0
-    if event in ("PostToolUse", "PostToolUseFailure"):
-        out = None
-        try:
+    if guarded and not (plugin_hook and flag.get("_corrupt")):
+        # (an unreadable flag names no session: in --plugin-hook mode the frontmatter/scheduler
+        # hooks fail closed for it)
+        if event in ("PostToolUse", "PostToolUseFailure"):
+            return _run_post(state, flag, data, flag_live, plugin_hook, event)
+        if event == "PreToolUse" and _run_pre(state, flag, data, flag_live, plugin_hook):
+            return 0
+    if event == "PreToolUse" and postrun:
+        _postrun_pre(state, data, now, plugin_hook)   # a session no live run holds
+    return 0
+
+
+def _run_pre(state: str, flag: dict, data: dict, flag_live: bool, plugin_hook: bool) -> bool:
+    """PreToolUse while a run is live. True when the event belongs to the run (its rules decided it,
+    and a deny has been printed); False for a session the run does not hold."""
+    ctx = None
+    if plugin_hook:
+        try:   # membership first, outside the fail-closed try: unproven means unaffected
             ctx = Ctx(state, flag, data, flag_live)
-            if ctx.corrupt:
-                return 0
-            if event == "PostToolUse":
-                _run_start_member(ctx)
-            if not _in_run(ctx, plugin_hook):
-                return 0
-            if event == "PostToolUse":
-                out = _post(ctx)
-            else:
-                kind = _cap_kind(ctx.tool)
-                if kind:  # the call failed: release its reservation so a retry is possible
-                    try:
-                        os.unlink(os.path.join(ctx.guard_dir, "pending_%s_%s" % (kind, ctx.safe_id)))
-                    except OSError:
-                        pass
+            if ctx.corrupt or not _in_run(ctx, True):
+                return False
         except Exception:
-            out = None
-        if out:
-            sys.stdout.write(json.dumps(out))
-        return 0
+            return False
+    try:
+        if ctx is None:
+            ctx = Ctx(state, flag, data, flag_live)
+            if not ctx.corrupt and not _in_run(ctx):
+                return False  # another session: unaffected by the run
+        reason = _pre_reason(ctx)
+        if reason and not ctx.live:
+            reason += " (The run's flag has expired but still guards this session. %s)" % RELEASE
+        if reason:
+            _log(ctx, "PreToolUse", "deny", reason)
+    except Exception as exc:  # fail closed
+        reason = "internal error, failing closed (%s: %s)." % (type(exc).__name__, str(exc)[:200])
+    if reason:
+        _deny(reason)
+    return True
+
+
+def _run_post(state: str, flag: dict, data: dict, flag_live: bool, plugin_hook: bool, event: str) -> int:
+    """PostToolUse / PostToolUseFailure while a run is live."""
+    out = None
+    try:
+        ctx = Ctx(state, flag, data, flag_live)
+        if ctx.corrupt:
+            return 0
+        if event == "PostToolUse":
+            _run_start_member(ctx)
+        if not _in_run(ctx, plugin_hook):
+            return 0
+        if event == "PostToolUse":
+            out = _post(ctx)
+        else:
+            kind = _cap_kind(ctx.tool)
+            if kind:  # the call failed: release its reservation so a retry is possible
+                try:
+                    os.unlink(os.path.join(ctx.guard_dir, "pending_%s_%s" % (kind, ctx.safe_id)))
+                except OSError:
+                    pass
+    except Exception:
+        out = None
+    if out:
+        sys.stdout.write(json.dumps(out))
     return 0
 
 

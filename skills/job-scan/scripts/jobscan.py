@@ -340,15 +340,16 @@ def _schedule_for_page() -> dict:
 
 
 def tracker_url() -> str | None:
-    """STATE/tracker_url (written by set-tracker), else profile.json tracker_url."""
+    """STATE/tracker_url (written by set-tracker), else profile.json tracker_url; either only when it
+    is a claude.ai Artifact URL (1.0.1, jsconf.is_tracker_url)."""
     u = ST.read_text(ST.spath("tracker_url")).strip()
     if not u:
         try:
             c = prof().get("tracker_url")
         except T.ConfigError:
             c = None
-        u = c.strip() if isinstance(c, str) and c.strip().startswith("https://") else ""
-    return u or None
+        u = c.strip() if isinstance(c, str) else ""
+    return u if jsconf.is_tracker_url(u) else None
 
 
 def _skip(conn, mode: str, reason: str) -> dict:
@@ -414,6 +415,8 @@ def cmd_run_start(a, stdin_text=None):
     if stale:
         conn.execute("UPDATE runs SET status='expired', finished_at=? WHERE run_id=? AND status='active'",
                      (ST.iso(), stale["run_id"]))
+        # 1.0.1: the abandoned run's sessions read its mail too: they stay post-run fenced.
+        _postrun_fence(stale["run_id"], stale, ST.one(conn, "SELECT * FROM runs WHERE run_id=?", (stale["run_id"],)))
         ST.remove(ST.flag_path())
     rid = _new_run_id(conn)
     started = ST.now()
@@ -1690,6 +1693,90 @@ def _fence(flag: dict | None, run: dict | None) -> str | None:
     return path
 
 
+# 1.0.1: a session id as the guard accepts it (guard._SID_OK); it names a file in STATE/postrun/.
+_SID_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{7,127}")
+
+
+def _run_sessions(run_id, flag: dict | None, run: dict | None) -> list:
+    """Every session a run held: the flag's and the database row's session_id, the guard's binding
+    (runs/<run>/guard/session) and its members (guard/member_<sid>)."""
+    sids = set()
+    for s in ((flag or {}).get("session_id"), (run or {}).get("session_id")):
+        if isinstance(s, str) and _SID_OK.fullmatch(s):
+            sids.add(s)
+    if _valid_run_id(run_id):
+        gdir = ST.spath("runs", run_id, "guard")
+        s = ST.read_text(os.path.join(gdir, "session")).strip()
+        if _SID_OK.fullmatch(s):
+            sids.add(s)
+        try:
+            names = os.listdir(gdir)
+        except OSError:
+            names = []
+        sids.update(n[7:] for n in names if n.startswith("member_") and _SID_OK.fullmatch(n[7:]))
+    return sorted(sids)
+
+
+def _postrun_fence(run_id, flag: dict | None, run: dict | None) -> dict | None:
+    """1.0.1: at every run end (manual or scheduled, finish or fail, or a stale flag replaced), write
+    STATE/postrun/<sid>.json for each session the run held. The mail and ad text the run read stays
+    in those sessions' context, so the guard keeps them off mail, file writes, publishing and
+    job-scan's settings until `until` (jsconf.POSTRUN_HOURS). The user lifts it with `unfence`."""
+    sids = _run_sessions(run_id, flag, run)
+    if not sids:
+        return None
+    until = ST.iso(ST.now() + dt.timedelta(hours=jsconf.POSTRUN_HOURS))
+    mode = (flag or {}).get("mode") or (run or {}).get("mode")
+    for sid in sids:
+        path = ST.spath(jsconf.POSTRUN_DIR, sid + ".json")
+        doc = {"session_id": sid, "run_id": run_id, "mode": mode, "ended_at": ST.iso(), "until": until}
+        for attempt in range(3):   # the guard removes the folder once it is empty: create it again
+            try:
+                ST.write_json(path, doc)
+                break
+            except FileNotFoundError:
+                if attempt == 2:
+                    raise
+    return {"sessions": sids, "until": until}
+
+
+def cmd_unfence(a, stdin_text=None):
+    """1.0.1: lift every post-run fence (STATE/postrun/). Only the user, at an interactive terminal:
+    they type `unfence` at the prompt (jsconf.terminal_answer). Claude's Bash has no terminal, so
+    from Claude this always refuses; the guard also denies the command to Claude in every session it
+    sees. With nothing fenced there is nothing to confirm."""
+    pdir = ST.spath(jsconf.POSTRUN_DIR)
+    removed = []
+    try:
+        names = sorted(os.listdir(pdir))
+    except OSError:
+        names = []
+    fenced = [n[:-5] for n in names if n.endswith(".json")]
+    if fenced:
+        try:
+            typed = jsconf.terminal_answer(
+                "job-scan: %d Claude Code session(s) that read job mail and ads are fenced off mail, file "
+                "writes, publishing and job-scan's settings. Type unfence and press Enter to lift the fence "
+                "(anything else keeps it): " % len(fenced))
+        except jsconf.NoTerminal:
+            raise CliError("lifting job-scan's post-run fence is the user's own step, confirmed at an "
+                           "interactive terminal: the user runs this themselves in their own terminal, not "
+                           'through Claude: python3 "%s" unfence' % os.path.abspath(__file__))
+        if typed.strip().lower() != "unfence":
+            raise CliError("not confirmed: the post-run fence stays")
+    for n in names:
+        p = os.path.join(pdir, n)
+        if os.path.islink(p) or not os.path.isfile(p):
+            continue
+        if ST.remove(p) and n.endswith(".json"):
+            removed.append(n[:-5])
+    try:
+        os.rmdir(pdir)
+    except OSError:
+        pass
+    return {"removed": removed}
+
+
 def _remove_bodies() -> None:
     """Mail bodies exist for R5 extraction inside one run; at its end no run keeps any."""
     for d in _run_subdirs("bodies"):
@@ -1756,10 +1843,11 @@ def cmd_run_finish(a, stdin_text=None):
     _remove_bodies()
     _remove_in_dirs()
     fence = _fence(flag, run)
+    post = _postrun_fence(run_id, flag, run)
     ST.remove(ST.flag_path())
     return {"ok": True, "run_id": run_id, "done_stamp": None if retry else stamp, "baseline_completed": baseline_now,
             "apps_backfill_completed": backfill_now, "digest_marked": marked, "tracker_rolled_back": rolled,
-            "fence": fence}
+            "fence": fence, "post_run_fence": post}
 
 
 def cmd_run_fail(a, stdin_text=None):
@@ -1793,9 +1881,10 @@ def cmd_run_fail(a, stdin_text=None):
     _remove_bodies()
     _remove_in_dirs()
     fence = _fence(flag, run)
+    post = _postrun_fence(run_id, flag, run)
     ST.remove(ST.flag_path())
     return {"ok": True, "run_id": run_id, "last_failure": path, "tracker_rolled_back": rolled,
-            "capture_removed": capture_removed, "fence": fence}
+            "capture_removed": capture_removed, "fence": fence, "post_run_fence": post}
 
 
 def cmd_status(a, stdin_text=None):
@@ -1928,8 +2017,9 @@ def cmd_resume(a, stdin_text=None):
 
 def cmd_set_tracker(a, stdin_text=None):
     u = str(a.url or "").strip()
-    if not re.match(r"^https://\S+$", u):
-        raise CliError("--url must be an https:// URL")
+    if not jsconf.is_tracker_url(u):   # 1.0.1: the published tracker Artifact, nothing else
+        raise CliError("--url must be the tracker's claude.ai Artifact URL: https://claude.ai/artifact/<id> "
+                       "or https://claude.ai/code/artifact/<id>")
     ST.ensure_dir(ST.state_dir())
     ST.write_file(ST.spath("tracker_url"), u + "\n")
     return {"tracker_url": u}
@@ -1954,13 +2044,15 @@ def cmd_tailor_input(a, stdin_text=None):
     import jsetup
     all_links = ST.job_links(conn, a.job_key)
     # Never hand out a LinkedIn link (job-scan never opens LinkedIn pages; tailor-prep's rule too).
-    links = [x for x in all_links if jsetup._plain_url(x.get("url")) and not jsetup.is_linkedin(x.get("url"))]
+    plain = [x for x in all_links if jsetup._plain_url(x.get("url")) and not jsetup.is_linkedin(x.get("url"))]
+    # 1.0.1: a link a shell would trip on (quotes, $, ;, |, & ...) is never handed on.
+    links = [x for x in plain if jsetup.handoff_url_ok(x.get("url"))]
     if links:
         return {"kind": "url", "value": links[0]["url"], "job_key": a.job_key,
                 "note": "no stored job-ad text; paste the ad if the link needs a login"}
     if all_links:
         return {"kind": "paste", "value": None, "job_key": a.job_key,
-                "note": jsetup.LINKEDIN_NOTE % a.job_key}
+                "note": (jsetup.UNSAFE_LINK_NOTE if plain else jsetup.LINKEDIN_NOTE) % a.job_key}
     raise CliError("job %s has neither a job-ad text nor a link" % a.job_key)
 
 
@@ -2377,7 +2469,16 @@ def cmd_setup_init(a, stdin_text=None):
 
 
 def cmd_setup_apply(a, stdin_text=None):
-    out = _setup("apply", _payload(a, stdin_text))
+    # 1.0.1: changing a recipient already set is confirmed only by the user re-typing the new address
+    # at the controlling terminal (jsetup._confirm_recipient_change); --confirm-recipient-change
+    # <new address> is the documented way to ask for it and, alone, the whole answer
+    # ({"recipient": <it>}). It confirms nothing by itself; the guard also denies it to Claude.
+    confirm = a.confirm_recipient_change
+    if confirm is not None and not a.stdin and not a.file:
+        answers = {"recipient": confirm}
+    else:
+        answers = _payload(a, stdin_text)
+    out = _setup("apply", answers, confirm_recipient=confirm)
     try:
         out["config"] = _config_check()
     except Exception as e:   # the files were written; report, never hide, a check that cannot run
@@ -2511,8 +2612,14 @@ def build_parser() -> argparse.ArgumentParser:
     # Setup, CV and ledger, tailor hand-off (outside runs only; scripts/jsetup.py)
     add("setup-show", cmd_setup_show, "setup: what the config holds and which answers are missing (reads only)")
     add("setup-init", cmd_setup_init, "setup: create the config directory and only the files it lacks")
-    sp = add("setup-apply", cmd_setup_apply, "setup: save one group of answers (JSON object)")
+    # allow_abbrev=False: the guard recognises --confirm-recipient-change by name; no shorter spelling.
+    sp = sub.add_parser("setup-apply", help="setup: save one group of answers (JSON object)", allow_abbrev=False)
+    sp.set_defaults(fn=cmd_setup_apply)
     payload(sp)
+    sp.add_argument("--confirm-recipient-change", dest="confirm_recipient_change", default=None,
+                    metavar="ADDRESS", help="change the digest recipient to ADDRESS; asks the user to "
+                    "type it again at the terminal (the user runs this in their own terminal)")
+    add("unfence", cmd_unfence, "lift the post-run fence (the user runs this in a terminal)")
     sp = add("title-check", cmd_title_check, "setup: how each target title is classified")
     sp.add_argument("--title", action="append", required=True, help="repeatable")
     sp = add("board-probe", cmd_board_probe, "setup: guess public boards from company names (network, writes nothing)")

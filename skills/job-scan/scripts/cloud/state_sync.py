@@ -385,7 +385,8 @@ def commit_and_push(repo: str, push: bool = True) -> dict:
         raise SyncError("%s is not a git checkout" % repo)
     # runs/<run>/in/ holds the run's JSON payload files (raw extraction input; extract/ keeps the
     # scrubbed copy). Never committed, even when the data repo's .gitignore predates that folder.
-    git(repo, "add", "-A", "--", "state", ":(exclude,glob)state/runs/*/in/**")
+    # 1.0.1: nor postrun/, the guard's per-session fence of the session that just ran.
+    git(repo, "add", "-A", "--", "state", ":(exclude,glob)state/runs/*/in/**", ":(exclude,glob)state/postrun/**")
     if git(repo, "diff", "--cached", "--quiet", check=False, quiet=True).returncode == 0:
         return {"committed": False, "reason": "no state changes"}
     stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")

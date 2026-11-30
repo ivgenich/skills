@@ -121,7 +121,8 @@ the user says yes. On the first day of the work week the digest adds
 - `permissions.allow` lists exactly the run's tools (`Bash(python3 "<skill>/scripts/jobscan.py" *)`,
   the same form SKILL.md's allowed-tools and command lines use; Read, ToolSearch, Skill,
   ArtifactData, `Edit(/STATE/runs/*/in/*.json)` so the Write tool can create the run's JSON payload
-  files (an `Edit` path rule is what grants Write a path), and the three Gmail tools); `deny` blocks
+  files (an `Edit` path rule is what grants Write a path), and the three Gmail tools; `send_message`
+  must be here, since the skill's own `allowed-tools` no longer lists it (1.0.1)); `deny` blocks
   gcloud, bq and gsutil. The guard, not the allowlist, is the real fence. The skill's own
   `allowed-tools` grants that Write only for the default folders (`~/.local/state/job-scan`,
   `~/.config/job-scan`), so a hand-written or older settings file must carry the Edit rule for any
@@ -142,7 +143,8 @@ the user says yes. On the first day of the work week the digest adds
 | `state.db` | jobs, postings, applications, runs, events |
 | `run.flag` | the live run `{run_id, mode, started_at, expires_at, session_id}`; arms the guard; each `jobscan.py` call extends it to now+45 min |
 | `fence.json` | `{session_id, until}`, written when a scheduled run ends; that session gets no tool calls until `until` |
-| `tracker_url` | the tracker's URL (`set-tracker`; else profile.json `tracker_url`) |
+| `postrun/<session>.json` | `{session_id, run_id, mode, ended_at, until}`, written by `run-finish`/`run-fail` for every session the run held; until `until` (12 h) the guard keeps that session off mail, file writes, publishing and job-scan's settings. `unfence` (the user, in their own terminal; it asks them to type `unfence`) removes them |
+| `tracker_url` | the tracker's claude.ai Artifact URL (`set-tracker`; else profile.json `tracker_url`; any other URL is ignored) |
 | `LAST_FAILURE` | written by `run-fail`, and by `run-finish --digest-sent 0` ("digest not sent"); the next digest reports it until a digest goes out |
 | `MISSED` | `{date, reason, at}`, a scheduled slot that ran nothing (see "Missed runs") |
 | `done/<date>.stamp` | that day's run succeeded (a scheduled run that did not send its digest writes none, so a later slot retries) |

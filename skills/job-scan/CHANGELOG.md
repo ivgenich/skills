@@ -1,5 +1,68 @@
 # Changelog
 
+## 1.0.1 — 2026-11-30
+
+Security release. Upgrade recommended for everyone.
+
+- **The guard no longer switches off when a run ends.** Mail and job-ad text a run read stays in
+  the session's context after `run-finish` or `run-fail`, and until now a manual run left the
+  session with the skill's pre-approved tools and no guard. Every run end, manual or scheduled
+  (and a stale run a new `run-start` replaces), now writes a post-run fence for each session the
+  run held (`STATE/postrun/<session>.json`). For 12 hours the guard denies those sessions Gmail
+  sends and other Gmail writes, ArtifactData writes, Artifact publish and delete, ArtifactComments,
+  WebFetch, Write and Edit, and every `jobscan.py` subcommand except the run's own and a few
+  read-only ones (so no `setup-apply`, `set-tracker`, `pause`, `resume`, `link-prep`). The deny
+  says how to go on: a new Claude Code session, or `jobscan.py unfence` typed in the user's own
+  terminal, which asks them to type `unfence` at the prompt (no terminal, no lifting). The
+  plugin hook's pre-check also starts the guard while `postrun/` exists; the guard deletes lapsed
+  entries and the folder. Cloud state commits leave `postrun/` out.
+- **`send_message` is no longer pre-approved by the skill.** A manual run's digest send now asks
+  the user first; scheduled runs keep it in their own settings (`run.sh`, `docs/cloud.md`), and the
+  guard's recipient and digest-hash checks are unchanged.
+- **The digest recipient cannot be changed by Claude.** Once a usable recipient is set,
+  `setup-apply` writes a different one only after the user types the new address again at an
+  interactive terminal: it reads the answer from the controlling terminal (`/dev/tty`, with stdin a
+  terminal), never from stdin, an argument or the environment. Claude Code's Bash has no terminal,
+  so the skill's pre-approved commands cannot confirm it, and no command-line flag confirms
+  anything. This is not a sandbox: a command that drives a pseudo-terminal, or a direct edit of
+  `profile.json`, could still change it, but neither is pre-approved by the skill, so Claude Code
+  asks you before it runs. The documented command is
+  `jobscan.py setup-apply --confirm-recipient-change <the new address>`, run by the user; the guard
+  also denies it to Claude in every session, run or not. SKILL.md tells Claude to ask and hand over
+  the command. The first recipient answer needs no confirmation, and scheduled and cloud runs never
+  change it. `setup-apply` accepts no abbreviated flags.
+- **Fewer shell tricks around `jobscan.py`.** In every session the guard sees, a Bash command that names
+  `jobscan.py` or `jsetup.py` may not hold shell expansion or operators (`$`, backquotes, `\`, `!`,
+  `|`, `<`, `>`, `;`, `&`, globs, braces, a newline, `$'...'`), apart from one trailing quoted
+  heredoc. Earlier 1.0.1 builds checked the recipient and unfence commands only as text, so
+  `--confirm-recip${X}ient-change` or `unf${X}ence` slipped past outside a run. The documented forms,
+  the JSON heredoc fallback (`--stdin <<'JSON'`) and the text heredocs included, pass unchanged.
+  The check reads the command as text, so wrappers such as `bash -c '...'` or a glob in the script
+  name can hide it; those are not pre-approved either, so Claude Code asks before running them.
+- **`set-tracker` accepts only a claude.ai Artifact URL** (`https://claude.ai/artifact/<id>` or
+  `https://claude.ai/code/artifact/<id>`), and the guard and `tracker_url()` ignore any other URL.
+- **`vendor_skill.sh` strips credentials** (user, password or token, query and fragment) from the
+  source remote URL before it writes `VENDORED.txt`.
+- **`tailor-prep` uses a private temporary folder.** When the state path has a space, the ad file
+  goes to a new `mkdtemp` folder (random name, mode 0700) instead of a fixed name in the shared
+  temp folder.
+- **No job link with shell characters is handed to cv-tailor.** `tailor-prep` and `tailor-input`
+  hand on a stored job link only when it holds plain URL characters (no quotes, `$`, backquotes,
+  `;`, `|`, `&`, `<`, `>`, backslashes, brackets, whitespace or non-ASCII) and is one cv-tailor
+  fetches: https, no port, a public DNS host name (never `localhost`, `.local` and similar, or an IP
+  address), the same rule as cv-tailor's own. Otherwise the job is `kind: "paste"` with a note, and
+  the user pastes the ad, instead of cv-tailor refusing the whole hand-off. Ledger and CV folder paths with such
+  characters are left out of the hand-off arguments.
+- **Board responses are bounded.** A gzip or deflate response may not inflate past 40 MB (the cap
+  on an uncompressed one), and redirects are followed only to https and public addresses (never
+  loopback, private or link-local).
+- **CV import is hardened** (`scripts/cvtext.py`, shared byte for byte with cv-tailor). A DOCX part
+  holding a DTD (`<!DOCTYPE` or `<!ENTITY`, checked on the decoded text the XML parser gets) is
+  refused, as is a part that is not UTF-8. Size caps: at most 1000 zip members, 20 MB per member and
+  50 MB in all uncompressed, no large member unpacking more than 100 times its packed size, 5 MB per
+  Word XML part, and 200 KB for a .txt or .md CV.
+- SETUP now runs the baseline scan as its last step, since a run fences the session afterwards.
+
 ## 1.0.0 — 2026-11-29
 
 First public release, generalised from an earlier private version of the skill.

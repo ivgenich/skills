@@ -102,7 +102,8 @@ Written by job-scan only; safe to commit to a **private** repository between run
 | `jd/` | Stored job-ad texts |
 | `logs/`, `done/` | Logs and per-day done stamps |
 | `run.flag`, `fence.json` | Present only while a run is live (the guard reads them) |
-| `tracker_url` | Written by `set-tracker` |
+| `postrun/` | One `<session>.json` per session a finished run held: the guard keeps that session off mail, file writes, publishing and job-scan's settings for 12 hours after the run. The guard deletes lapsed entries; `jobscan.py unfence`, typed in your terminal (it asks you to type `unfence`), removes them all |
+| `tracker_url` | Written by `set-tracker` (a claude.ai Artifact URL only) |
 | `LAST_FAILURE`, `MISSED` | The last failed or missed scheduled run. `LAST_FAILURE` is also written when a run ends with `run-finish --digest-sent 0` (the digest email did not go out); a scheduled run then leaves no done stamp in `done/`, so a later slot the same day runs again and the next digest reports the miss |
 
 ## profile.json
@@ -111,13 +112,13 @@ Written by job-scan only; safe to commit to a **private** repository between run
 |---|---|---|---|
 | `version` | int | `2` | Schema version |
 | `name` | string | | Display name only; never sent anywhere |
-| `recipient` | string (one email) | none: **required** | Where the one daily digest goes. The guard allows `send_message` to this address only. A run refuses to start when it is unset, still the sample's `dana@example.com`, or a placeholder: an address at `example.com`, `example.org`, `example.net` (or a subdomain), `domain.com`, `yourdomain.com`, `mydomain.com` or `yourcompany.com`, or a template name such as `name@`, `you@`, `your.name@` or `first.last@`. Setup refuses the same addresses |
+| `recipient` | string (one email) | none: **required** | Where the one daily digest goes. The guard allows `send_message` to this address only. A run refuses to start when it is unset, still the sample's `dana@example.com`, or a placeholder: an address at `example.com`, `example.org`, `example.net` (or a subdomain), `domain.com`, `yourdomain.com`, `mydomain.com` or `yourcompany.com`, or a template name such as `name@`, `you@`, `your.name@` or `first.last@`. Setup refuses the same addresses. Once a usable recipient is set, setup changes it only with `setup-apply --confirm-recipient-change <new address>`, which you type in your own terminal and which asks you to type the new address again there (Claude's commands have no terminal to answer from, and the guard refuses it from Claude); editing this file by hand works as before |
 | `tz` | IANA zone | `"UTC"` | Local calendar days, digest dates, Gmail `after:` dates |
 | `work_week` | list of `mon`..`sun` | `["mon","tue","wed","thu","fri"]` | Working days. Its first day is the weekly-summary day (applications waiting on mail, board candidates). The tracker page's "no scan since" notice and `scripts/run.sh` (macOS) skip the other days; set your cloud task's cron weekdays to match |
 | `schedule_time` | `"HH:MM"` | `"07:30"` | Local time of the scheduled run, shown in the digest's `Missed:` line and used by the tracker page's "no scan since" notice. `scripts/run.sh` (macOS) starts no run before it or from 14:00 |
 | `ledger_path` | path | `"ledger.md"` | Fact ledger (see below) |
 | `cv_dir` | path | `"cvs"` | Folder searched by `link-prep --cv <file name>` |
-| `tracker_url` | https URL or null | `null` | Tracker Artifact URL, if not set with `set-tracker` |
+| `tracker_url` | claude.ai Artifact URL or null | `null` | Tracker Artifact URL (`https://claude.ai/artifact/<id>` or `https://claude.ai/code/artifact/<id>`; any other is ignored), if not set with `set-tracker` |
 | `sources.ats` | bool | `true` | Poll the watchlist boards (`collect-ats`) |
 | `sources.linkedin_alerts` | bool | `true` | Read LinkedIn job-alert emails |
 | `sources.board_email` | bool | `true` | Read job-board alert emails |

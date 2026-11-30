@@ -102,3 +102,16 @@ if not os.environ.get("JOBSCAN_TESTENV"):
     os.environ["JOBSCAN_CONFIG_DIR"] = _cfg
     os.environ["JOBSCAN_STATE_DIR"] = os.path.join(_root, "state")
     os.environ["JOBSCAN_TESTENV"] = _root
+
+# 1.0.1: a recipient change and `unfence` ask the user at the controlling terminal. A test run from an
+# interactive shell has one, so in-process tests never reach it: the question fails as it does under
+# Claude's Bash (no terminal), unless a test patches jsconf.terminal_answer itself. The real terminal
+# path is exercised through a pseudo-terminal in tests/test_v101_round2.py.
+import jsconf as _jsconf  # noqa: E402
+
+
+def _no_terminal(prompt):
+    raise _jsconf.NoTerminal("tests: no terminal")
+
+
+_jsconf.terminal_answer = _no_terminal

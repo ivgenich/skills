@@ -21,7 +21,9 @@ Code cannot see the user's "yes". ledger-save only proves that the saved bytes a
 bytes that were staged (and, by SKILL.md's rule, shown); asking and waiting is the skill's job.
 
 The recipient is written only from an explicit `recipient` answer: init() writes "", and no other
-key ever sets it.
+key ever sets it. 1.0.1: replacing a recipient already set needs the user to re-type the new
+address at the controlling terminal (setup-apply --confirm-recipient-change <the new address>, run in
+their own terminal); Claude's Bash has no terminal, so from Claude it is always refused.
 """
 from __future__ import annotations
 
@@ -631,13 +633,51 @@ def _merge_preset(prof: dict, titles: dict, add: dict, keep_schedule: bool) -> N
         comp[k] = cur + [x for x in v if x not in cur]
 
 
-def apply(answers) -> dict:
+def _recipient_change_hint(new: str) -> str:
+    js = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jobscan.py")
+    words = ["python3", shlex.quote(js)]
+    for flag in ("--config-dir", "--state-dir"):
+        if jsconf.CLI_DIRS.get(flag):
+            words += [flag, shlex.quote(jsconf.CLI_DIRS[flag])]
+    return " ".join(words + ["setup-apply", "--confirm-recipient-change", shlex.quote(new)])
+
+
+def _confirm_recipient_change(cur: str, new: str) -> None:
+    """1.0.1: a change of a usable recipient is confirmed only by the user re-typing the new address
+    at the controlling terminal (jsconf.terminal_answer). Claude's Bash has no terminal, so from
+    Claude this always refuses, whatever flags or input the command carries."""
+    try:
+        typed = jsconf.terminal_answer(
+            "job-scan: the daily digest goes to %s.\nTo send it to %s instead, type the new address "
+            "again and press Enter (anything else keeps %s): " % (cur, new, cur))
+    except jsconf.NoTerminal:
+        raise SetupError(
+            "the digest already goes to %s. Changing it to %s is the user's own step, confirmed at an "
+            "interactive terminal: ask the user, and if they want it, they run this themselves in their "
+            "own terminal, not through Claude (it asks them to type the new address again): %s"
+            % (cur, new, _recipient_change_hint(new)))
+    if typed.strip().lower() != new.lower():
+        raise SetupError("recipient change not confirmed: what was typed is not %s, so the digest still "
+                         "goes to %s" % (new, cur))
+
+
+def apply(answers, confirm_recipient=None) -> dict:
     """One group of answers (any subset of KEYS). Everything is validated before anything is
     written; each file is written atomically, its previous version kept as <file>.bak. Applying the
-    same answers again writes nothing: {"changed": []}."""
+    same answers again writes nothing: {"changed": []}.
+
+    1.0.1: a `recipient` that would replace a usable one already set is written only after the user
+    re-types the new address at the controlling terminal (_confirm_recipient_change); without a
+    terminal (Claude's Bash) it is refused. confirm_recipient (setup-apply
+    --confirm-recipient-change ADDRESS) is only a way to give the answer {"recipient": ADDRESS}; it
+    confirms nothing, and when given with a payload it must name the same address. Text Claude read
+    (an email, a job ad) can never redirect the digest."""
     _refuse_example()
     if not isinstance(answers, dict) or not answers:
         raise SetupError("setup-apply takes one JSON object with at least one of: %s" % ", ".join(KEYS))
+    if confirm_recipient is not None and "recipient" not in answers:
+        raise SetupError("--confirm-recipient-change goes with a recipient answer: give the flag alone, "
+                         "or with {\"recipient\": \"<the same address>\"}")
     unknown = sorted(set(answers) - set(KEYS))
     if unknown:
         raise SetupError("unknown key(s) %s (allowed: %s)" % (", ".join(unknown), ", ".join(KEYS)))
@@ -681,8 +721,17 @@ def apply(answers) -> dict:
                     raise SetupError("cities %s must be a list" % tier)
                 loc[tier] = [_city(e, "cities " + tier) for e in c[tier]]
     if "recipient" in answers:
-        prof["recipient"] = _valid_recipient(answers["recipient"])
+        new = _valid_recipient(answers["recipient"])
+        cur = jsconf.recipient(prof)   # "" when unset, a placeholder or the sample's: a first answer
+        if confirm_recipient is not None and str(confirm_recipient).strip().lower() != new.lower():
+            raise SetupError("--confirm-recipient-change %r is not the new recipient %r"
+                             % (str(confirm_recipient)[:80], new[:80]))
+        if cur and new.lower() != cur:
+            _confirm_recipient_change(cur, new)
+        prof["recipient"] = new
         echo["recipient"] = prof["recipient"]
+        if cur and new.lower() != cur:
+            notes.append("digest recipient changed from %s to %s" % (cur, new))
     if "name" in answers:
         prof["name"] = _str(answers["name"], "name", 100)
     if "tz" in answers:
@@ -1104,14 +1153,49 @@ def _plain_url(url) -> bool:
     return u.scheme in ("http", "https") and bool(u.hostname) and not re.search(r"\s", str(url))
 
 
+# 1.0.1: what job-scan hands cv-tailor as a route (a job URL or ad=<path>) holds only characters no
+# shell treats specially: never ' " $ ` ; | & < > \ ( ) { } * ! ? # whitespace or a control or
+# non-ASCII character. A stored job link that does not fit is dropped (the user pastes the ad).
+# 1.0.1 round 2: and only a link cv-tailor will fetch (its fetchad.url_problem plus handoff.py's route
+# shape): https on the default port (no port written at all), a DNS host name, never localhost, a
+# local suffix or an IP literal, at most 2048 characters. Anything else would make cv-tailor refuse the
+# whole hand-off, so such a job is `paste` instead.
+_HANDOFF_URL = re.compile(r"https://[A-Za-z0-9.-]+(?:/[A-Za-z0-9._~%+,=:@/-]*)?")
+_HANDOFF_PATH = re.compile(r"/[A-Za-z0-9._~%+,=:@/-]+")
+_HANDOFF_HOST = re.compile(r"(?=.{1,253}\Z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+_HANDOFF_LOCAL = (".localhost", ".local", ".internal", ".intranet", ".lan", ".home.arpa", ".arpa",
+                  ".corp", ".home")
+HANDOFF_URL_MAX = 2048
+UNSAFE_LINK_NOTE = ("this job's stored link is not one cv-tailor fetches (it takes only an https link on the "
+                    "standard port to a public host name, with no character a shell would treat "
+                    "specially), so it is not handed on: open the job yourself, paste the ad text, and run "
+                    "tailor-prep --job-key %s --stdin with that text")
+
+
+def handoff_url_ok(url) -> bool:
+    """A plain job URL that is safe to hand cv-tailor (and any shell it may build) as one token, and
+    one cv-tailor fetches (the same rule as its fetchad.url_problem and handoff.py's route shape)."""
+    if not (isinstance(url, str) and len(url) <= HANDOFF_URL_MAX and _plain_url(url)
+            and _HANDOFF_URL.fullmatch(url)):
+        return False
+    host = url[len("https://"):].split("/", 1)[0].lower()
+    return (bool(_HANDOFF_HOST.fullmatch(host)) and host != "localhost"
+            and not host.endswith(_HANDOFF_LOCAL))
+
+
 def _ad_path(job_key: str) -> str:
+    """Where the ad file for cv-tailor goes: <state>/tailor/<K>.txt, or, when that path holds a
+    character cv-tailor's one-token ad=<path> or a shell would trip on (a space in "Application
+    Support"), a new private folder from tempfile.mkdtemp (random name, mode 0700): never a fixed
+    name in a shared temp folder that another user could create first (1.0.1)."""
     import store as ST
     p = ST.spath("tailor", job_key + ".txt")
-    if re.search(r"\s", p):   # cv-tailor reads ad=<path> as one token: no spaces allowed
-        base = os.path.join(tempfile.gettempdir(), "job-scan-tailor-%d" % os.getuid())
-        os.makedirs(base, mode=0o700, exist_ok=True)
-        os.chmod(base, 0o700)
+    if not _HANDOFF_PATH.fullmatch(p):
+        base = tempfile.mkdtemp(prefix="job-scan-tailor-")
         p = os.path.join(base, job_key + ".txt")
+        if not _HANDOFF_PATH.fullmatch(p):
+            raise SetupError("no safe place for the ad file: the state path and the temp folder (%s) both "
+                             "hold spaces or shell characters; set TMPDIR to a plain path" % base)
     return p
 
 
@@ -1157,13 +1241,14 @@ def tailor_prep(job_key: str, cv_dir: str, ad_text: str | None = None) -> dict:
                     out.update(kind="ad_file", source="stored ad")
                     body = jd.strip()
                 else:
-                    links = [x["url"] for x in ST.job_links(conn, job_key)
+                    plain = [x["url"] for x in ST.job_links(conn, job_key)
                              if _plain_url(x.get("url")) and not is_linkedin(x.get("url"))]
+                    links = [u for u in plain if handoff_url_ok(u)]
                     if links:
                         out.update(kind="url", source="job link", route=links[0])
                     else:
                         out.update(kind="paste", source=None)
-                        out["notes"].append(LINKEDIN_NOTE % job_key)
+                        out["notes"].append((UNSAFE_LINK_NOTE if plain else LINKEDIN_NOTE) % job_key)
         if body is not None:
             p = _ad_path(job_key)
             ST.write_file(p, head + "\n" + body + "\n")
@@ -1174,9 +1259,9 @@ def tailor_prep(job_key: str, cv_dir: str, ad_text: str | None = None) -> dict:
     if out["route"]:
         parts = [out["route"]]
         for tok, p in (("ledger", ledger), ("cvs", cvs)):
-            if re.search(r"\s", p):
-                out["notes"].append("%s path has a space, so it is left out of args; cv-tailor finds "
-                                    "the same file through the shared resolution order" % tok)
+            if not _HANDOFF_PATH.fullmatch(p):
+                out["notes"].append("%s path has a space or a shell character, so it is left out of args; "
+                                    "cv-tailor finds the same file through the shared resolution order" % tok)
             else:
                 parts.append("%s=%s" % (tok, p))
         # Hand-off contract: cv-tailor, after a successful ship, runs link_cmd itself with the

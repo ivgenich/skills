@@ -39,6 +39,10 @@ rev="unknown"
 if git -C "$src" rev-parse --git-dir >/dev/null 2>&1; then
   rev="$(git -C "$src" describe --tags --always --dirty 2>/dev/null || git -C "$src" rev-parse --short HEAD)"
   url="$(git -C "$src" config --get remote.origin.url 2>/dev/null || true)"
+  # 1.0.1: VENDORED.txt is committed to the data repository, so never a credential: drop any
+  # user[:password]@ (a token in an https remote), the query and fragment, and control characters.
+  url="$(printf '%s' "$url" | LC_ALL=C tr -d '\000-\037\177' \
+    | sed -E -e 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#' -e 's/[?#].*$//')"
 else
   url=""
 fi

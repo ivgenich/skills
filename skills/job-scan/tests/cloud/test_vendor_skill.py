@@ -77,6 +77,31 @@ class VendorSkill(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("not the job-scan skill", p.stderr)
 
+    def test_vendored_txt_never_carries_remote_credentials(self):
+        # 1.0.1 (JS-2): a checkout cloned with a token in its https remote must not commit the token.
+        git = ["git", "-C", self.src, "-c", "user.name=t", "-c", "user.email=t@users.noreply.github.com"]
+        subprocess.run(["git", "init", "-q", self.src], check=True)
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "x"], check=True)
+        cases = {
+            "https://dana:ghp_FAKEexampleTOKEN0000000000000000000000@github.test/dana/skills.git":
+                "https://github.test/dana/skills.git",
+            "HTTPS://user:p@ss:w0rd@Host.test:8443/o/r.git?access_token=SECRET#frag": "HTTPS://Host.test:8443/o/r.git",
+            "git+ssh://git@github.test/o/r.git": "git+ssh://github.test/o/r.git",
+            "git@github.test:o/r.git": "git@github.test:o/r.git",
+        }
+        for remote, want in cases.items():
+            with self.subTest(remote=remote):
+                subprocess.run(["git", "-C", self.src, "remote", "remove", "origin"], stderr=subprocess.DEVNULL)
+                subprocess.run(["git", "-C", self.src, "remote", "add", "origin", remote], check=True)
+                p = self.run_script(self.src, self.repo)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                with open(os.path.join(self.repo, ".claude", "skills", "job-scan", "VENDORED.txt")) as fh:
+                    text = fh.read()
+                self.assertIn("source:   %s\n" % want, text)
+                for secret in ("ghp_", "p@ss", "w0rd", "SECRET", "frag"):
+                    self.assertNotIn(secret, text)
+
     def test_refuses_a_non_repository(self):
         plain = os.path.join(self.tmp, "plain")
         os.makedirs(plain)

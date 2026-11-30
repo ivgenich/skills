@@ -14,7 +14,9 @@ writes only `runs/`; only the page writes `status/`. So a run can never overwrit
 Only the artifact's owner meets `owner`; to anyone else both collections read as empty, and a
 write is refused. Republishing to the same URL keeps the data. The URL is stored in
 `STATE/tracker_url` by `JS set-tracker --url`, and it is the only artifact the guard lets a run
-touch.
+touch. It must be the Artifact's own `https://claude.ai/artifact/<id>` or
+`https://claude.ai/code/artifact/<id>` URL: `set-tracker` refuses any other, and the guard treats
+no other URL as the tracker.
 
 **After the page file changes** (outside a run; the guard denies Artifact mid-run): publish
 `page/tracker.html` again with `url` = the URL in `STATE/tracker_url`, and leave out `icon` and

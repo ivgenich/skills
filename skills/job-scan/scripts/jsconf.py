@@ -109,6 +109,56 @@ def recipient(profile: dict | None = None) -> str:
     return r
 
 
+# 1.0.1 post-run fence: run-finish and run-fail write STATE/postrun/<session>.json for every session
+# the run held; the guard then keeps those sessions off mail, file writes, publishing and job-scan's
+# settings for POSTRUN_HOURS (text from the run's mail and ads may still be in their context).
+POSTRUN_DIR = "postrun"
+POSTRUN_HOURS = 12
+
+# 1.0.1: the user-only actions (a change of the digest recipient, lifting the post-run fence) are
+# confirmed only by an answer typed at the controlling terminal. Claude Code's Bash tool runs commands
+# with no terminal (stdin is not a tty and /dev/tty cannot be opened), so nothing Claude runs, and no
+# command-line flag, can give that answer; text Claude read (an email, a job ad) cannot either.
+class NoTerminal(Exception):
+    """There is no interactive terminal to ask the user at."""
+
+
+def terminal_answer(prompt: str) -> str:
+    """Write `prompt` to the controlling terminal and return the line typed there (stripped).
+    Raises NoTerminal when stdin is not a terminal or /dev/tty cannot be opened. Never reads stdin,
+    an environment variable or an argument: only the terminal itself."""
+    try:
+        if not os.isatty(0):
+            raise NoTerminal("stdin is not a terminal")
+    except (OSError, ValueError):
+        raise NoTerminal("stdin is not a terminal")
+    try:
+        fd = os.open("/dev/tty", os.O_RDWR | getattr(os, "O_NOCTTY", 0))
+    except OSError:
+        raise NoTerminal("no controlling terminal")
+    try:
+        os.write(fd, prompt.encode("utf-8", "replace"))
+        buf = b""
+        while len(buf) < 4096 and not buf.endswith(b"\n"):
+            chunk = os.read(fd, 1024)
+            if not chunk:
+                break
+            buf += chunk
+    finally:
+        os.close(fd)
+    return buf.decode("utf-8", "replace").strip()
+
+
+# 1.0.1: the tracker is a claude.ai Artifact. set-tracker stores only such a URL, and the guard lets a
+# run's ArtifactData touch only such a URL.
+_TRACKER_URL = re.compile(r"https://claude\.ai/(?:code/)?artifact/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/?")
+
+
+def is_tracker_url(url) -> bool:
+    """A claude.ai Artifact URL: https://claude.ai/artifact/<id> or https://claude.ai/code/artifact/<id>."""
+    return isinstance(url, str) and bool(_TRACKER_URL.fullmatch(url.strip()))
+
+
 # The --config-dir / --state-dir values the current command gave, as absolute paths (tailor-prep
 # repeats them in the link command it hands cv-tailor, so link-prep reaches the same store).
 CLI_DIRS: dict = {}

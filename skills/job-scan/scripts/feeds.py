@@ -30,10 +30,11 @@ back from today (date_source "card_age"; "Posted 30+ Days Ago" gives none).
 from __future__ import annotations
 
 import datetime as _dt
-import gzip
 import html
+import ipaddress
 import json
 import re
+import socket
 import ssl
 import threading
 import time
@@ -53,6 +54,9 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 
 MAX_DESC = 20000           # description cap (chars)
 MAX_BYTES = 40 * 1024 * 1024
+# 1.0.1: a gzip/deflate response may not inflate past what a plain response may be (MAX_BYTES), so a
+# compressed "bomb" fails the board instead of exhausting memory.
+MAX_DECODED = MAX_BYTES
 MAX_PARALLEL = 4           # fetch_all worker cap
 HOST_GAP_S = 1.0           # min seconds between two requests to one host (tests set 0)
 
@@ -269,19 +273,106 @@ class _HostGate:
 _GATE = _HostGate()
 
 
+class ResponseTooLarge(ValueError):
+    """A compressed response that inflates past MAX_DECODED (1.0.1)."""
+
+
+_GZIP_WBITS = 16 + zlib.MAX_WBITS
+
+
+def _inflate(raw: bytes, wbits: int, cap: int) -> bytes:
+    """Decompress gzip (every member, zero padding between them skipped) or zlib data, stopping
+    as soon as the output would pass `cap` bytes (ResponseTooLarge). A truncated or malformed
+    stream raises zlib.error, like gzip.decompress would raise its own error."""
+    out = bytearray()
+    data = raw
+    while True:
+        d = zlib.decompressobj(wbits)
+        out += d.decompress(data, cap + 1 - len(out))
+        if len(out) > cap or d.unconsumed_tail:
+            raise ResponseTooLarge("the response is over %d MB once decompressed" % (cap // (1024 * 1024)))
+        if not d.eof:
+            raise zlib.error("truncated compressed stream")
+        data = d.unused_data.lstrip(b"\x00") if wbits == _GZIP_WBITS else b""
+        if not data:
+            return bytes(out)
+
+
 def _decode(raw: bytes, encoding: str, charset: str) -> str:
     enc = (encoding or "").lower()
     try:
         if "gzip" in enc or raw[:2] == b"\x1f\x8b":
-            raw = gzip.decompress(raw)
+            raw = _inflate(raw, _GZIP_WBITS, MAX_DECODED)
         elif "deflate" in enc:
-            raw = zlib.decompress(raw)
+            raw = _inflate(raw, zlib.MAX_WBITS, MAX_DECODED)
     except (OSError, zlib.error, EOFError):
         pass
     try:
         return raw.decode(charset or "utf-8", errors="replace")
     except LookupError:  # unknown charset name in the header
         return raw.decode("utf-8", errors="replace")
+
+
+def _redirect_refusal(url: str) -> str | None:
+    """1.0.1: why a redirect to `url` is refused, else None. Only https, and never to a loopback,
+    private, link-local or other non-global address (a literal one, or what the host name resolves
+    to now). An unresolvable name is let through: the request itself then fails."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = (parts.hostname or "").rstrip(".")
+        port = parts.port or 443
+    except ValueError:
+        return "a malformed URL"
+    if parts.scheme.lower() != "https":
+        return "a non-https URL"
+    if not host:
+        return "a URL with no host"
+    if host.lower() == "localhost" or host.lower().endswith(".localhost"):
+        return "a local address"
+    try:
+        addrs = [ipaddress.ip_address(host)]
+    except ValueError:
+        try:
+            infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+        except (OSError, UnicodeError):
+            return None
+        addrs = []
+        for info in infos:
+            try:
+                addrs.append(ipaddress.ip_address(str(info[4][0]).split("%", 1)[0]))
+            except ValueError:
+                continue
+    for ip in addrs:
+        if ip.version == 6 and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if not ip.is_global or ip.is_multicast:
+            return "a loopback, private or link-local address"
+    return None
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """Follows a board's redirect only to https and a public address (1.0.1)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        why = _redirect_refusal(newurl)
+        if why:
+            try:
+                fp.close()
+            except Exception:
+                pass
+            raise urllib.error.URLError("redirect to %s refused" % why)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_SafeRedirect)
+
+
+def _use_safe_opener() -> None:
+    """urlopen goes through _OPENER (redirects checked by _SafeRedirect). Installed as the process's
+    opener rather than called directly, so a test that replaces urllib.request.urlopen still sees
+    every request."""
+    if getattr(urllib.request, "_opener", None) is not _OPENER:
+        urllib.request.install_opener(_OPENER)
 
 
 # HTTPS certificate verification failing. Usually not one board's fault: a python.org macOS Python
@@ -341,6 +432,7 @@ def _request(url: str, timeout: float, headers: dict, data=None):
         try:
             req = urllib.request.Request(url, data=data, headers=dict(headers, **{
                 "User-Agent": user_agent(), "Accept-Encoding": "gzip", "Accept-Language": "en-US,en;q=0.9"}))
+            _use_safe_opener()
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read(MAX_BYTES)
                 status = getattr(resp, "status", None) or resp.getcode()
@@ -354,6 +446,8 @@ def _request(url: str, timeout: float, headers: dict, data=None):
             except Exception:
                 pass
             return int(e.code), body, "http %d" % e.code
+        except ResponseTooLarge as e:
+            return None, "", ("network: %s" % e)[:200]
         except Exception as e:  # URLError, timeout, ssl, http.client, ValueError ...
             if _is_cert_error(e):
                 return None, "", CERT_ERROR
