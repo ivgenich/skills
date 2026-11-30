@@ -1,0 +1,26 @@
+Engineering Manager, Platform
+Contoso · Austin, TX (Hybrid)
+
+About the job
+Contoso makes scheduling software for clinics. The platform group keeps the core services fast
+and reliable for every product team.
+
+Responsibilities
+Manage and grow a team of 6-10 engineers through hiring, coaching and performance reviews
+Own delivery of the platform roadmap with product and design partners
+Set engineering standards for reliability, testing and code review
+Run incident reviews and drive the follow-up work to completion
+
+Qualifications
+10+ years writing software, 3+ of them as a people manager
+Experience with Java, Spring Boot and gRPC behind busy storefronts
+Hands-on experience with AWS, Docker and Terraform
+Track record of hiring and developing engineers
+Clear communication with technical and non-technical partners
+
+Preferred Qualifications
+Experience with Vue.js or another modern frontend framework
+Healthcare domain experience
+
+Ready to join us?
+We offer a competitive compensation package, a learning budget and flexible hours.

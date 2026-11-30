@@ -1,0 +1,119 @@
+{
+ "id": "744000000000103",
+ "name": "Principal Storage Engineer ",
+ "uuid": "f7ceff54-f19f-5774-9692-7c157df422dd",
+ "jobId": "71bbed91-dd97-54d4-bf1f-d30c61e04b47",
+ "jobAdId": "318bb9ea-6463-5b95-bd4e-63189ff855b6",
+ "defaultJobAd": true,
+ "refNumber": "JB0000101",
+ "company": {
+  "name": "Massive Dynamic",
+  "identifier": "MassiveDynamic"
+ },
+ "location": {
+  "city": "Herzliya",
+  "country": "il",
+  "address": "7 Example Street, Building C",
+  "postalCode": "0000000",
+  "remote": false,
+  "hybrid": true,
+  "fullLocation": "Herzliya, , Israel"
+ },
+ "customField": [
+  {
+   "fieldId": "6f9d2b65e103c8aaf146195e",
+   "fieldLabel": "Recruiting Team",
+   "valueId": "professional",
+   "valueLabel": "Professional"
+  },
+  {
+   "fieldId": "2970f837223839fd1e7972ef",
+   "fieldLabel": "Region",
+   "valueId": "a5ecd8118a890c139fd3ec5d627d23eb",
+   "valueLabel": "EMEA"
+  },
+  {
+   "fieldId": "9a8a026118f896d0e8f612ec",
+   "fieldLabel": "Job Location",
+   "valueId": "LOC-HZ3",
+   "valueLabel": "Herzliya Office (LOC-HZ3)"
+  },
+  {
+   "fieldId": "2af339af00761b1e9887555c",
+   "fieldLabel": "Employee Type",
+   "valueId": "640ed016169c0a9ee0f54eba2737ab34",
+   "valueLabel": "Regular"
+  },
+  {
+   "fieldId": "COUNTRY",
+   "fieldLabel": "Country/Region",
+   "valueId": "il",
+   "valueLabel": "Israel"
+  },
+  {
+   "fieldId": "2532d18b002387ecc4dba6ad",
+   "fieldLabel": "Brands",
+   "valueId": "default",
+   "valueLabel": "Massive Dynamic"
+  },
+  {
+   "fieldId": "3e144c287cf7fd6d00729e63",
+   "fieldLabel": "Cost Center",
+   "valueId": "CC0510",
+   "valueLabel": "0510 Storage"
+  },
+  {
+   "fieldId": "6f797471d9836d5afa90f803",
+   "fieldLabel": "Work Style",
+   "valueId": "22ebc3e1-5142-5fc8-9455-43d961d6c16d",
+   "valueLabel": "Flexible"
+  }
+ ],
+ "releasedDate": "2031-03-12T07:41:18.274Z",
+ "postingUrl": "https://jobs.smartrecruiters.com/MassiveDynamic/744000000000103-principal-storage-engineer-",
+ "applyUrl": "https://jobs.smartrecruiters.com/MassiveDynamic/744000000000103-principal-storage-engineer-?oga=true",
+ "referralUrl": "https://jobs.smartrecruiters.com/external-referrals/company/MassiveDynamic/publication/f7ceff54-f19f-5774-9692-7c157df422dd?dcr_ci=MassiveDynamic",
+ "jobAd": {
+  "sections": {
+   "companyDescription": {
+    "title": "Company Description",
+    "text": "<p>Massive Dynamic makes software for clinical labs: sample tracking, freezer inventory and the audit trail inspectors ask for. About 700 people work here, in Herzliya, Leeds and Lyon.</p>"
+   },
+   "jobDescription": {
+    "title": "Job Description",
+    "text": "<p>Role&#xa0;</p><p>This is a principal engineering role in the storage group. You will set the direction for how every product keeps its data: object storage, backups and retention rules.</p><p><strong>In this role you will:</strong></p><ul><li><p>Lead the design of shared storage services&#xa0;for six product teams</p></li><li><p>Review designs &amp; coach senior engineers</p></li><li>Work with security and quality on audit needs</li></ul>"
+   },
+   "qualifications": {
+    "title": "Qualifications",
+    "text": "<p>To do well in this role,&#xa0;you’ll&#xa0;need:</p><ul><li><p>12+ years of software engineering, 4+ in a lead or principal role</p></li><li>Deep experience with storage systems on a public cloud</li><li>Clear writing: design documents people finish reading</li></ul>"
+   },
+   "additionalInformation": {
+    "title": "Additional Information",
+    "text": "<p><strong>Work styles</strong></p><p>Most teams meet in the office two days a week.</p><p>Massive Dynamic is an equal opportunity employer.</p>"
+   }
+  }
+ },
+ "active": true,
+ "visibility": "PUBLIC",
+ "industry": {
+  "id": "it_and_services",
+  "label": "Information Technology And Services"
+ },
+ "function": {
+  "id": "engineering",
+  "label": "Engineering"
+ },
+ "experienceLevel": {
+  "id": "not_applicable",
+  "label": "Not Applicable"
+ },
+ "typeOfEmployment": {
+  "id": "permanent",
+  "label": "Full-time"
+ },
+ "language": {
+  "code": "en",
+  "label": "English",
+  "labelNative": "English (US)"
+ }
+}

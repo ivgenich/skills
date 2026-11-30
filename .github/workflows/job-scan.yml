@@ -1,0 +1,89 @@
+name: job-scan
+
+on:
+  push:
+    paths: ["skills/job-scan/**", ".github/workflows/job-scan.yml", ".claude-plugin/marketplace.json"]
+  pull_request:
+    paths: ["skills/job-scan/**", ".github/workflows/job-scan.yml", ".claude-plugin/marketplace.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The scripts use the standard library only and also run on macOS's /usr/bin/python3 (3.9);
+        # ubuntu-latest has no 3.9 build, so CI tests 3.10 and 3.13.
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: skills/job-scan   # the plugin root inside the repository
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Python 3.9 syntax (macOS /usr/bin/python3 is 3.9; ubuntu-latest has no 3.9 build)
+        run: |
+          python -m py_compile scripts/*.py scripts/cloud/*.py tests/*.py tests/cloud/*.py
+          python - <<'PY'
+          import ast, glob, sys
+          bad = 0
+          files = sorted(glob.glob("scripts/*.py") + glob.glob("scripts/cloud/*.py")
+                         + glob.glob("tests/*.py") + glob.glob("tests/cloud/*.py"))
+          for f in files:
+              try:
+                  ast.parse(open(f, encoding="utf-8").read(), f, feature_version=(3, 9))
+              except SyntaxError as e:
+                  bad += 1
+                  print("not 3.9 syntax: %s:%s: %s" % (f, e.lineno, e.msg))
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Install pytest (test runner only; the skill itself has no dependencies)
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Git identity for the cloud-sync tests (they commit to throwaway repositories)
+        run: |
+          git config --global user.name "job-scan CI"
+          git config --global user.email "ci@users.noreply.github.com"
+      - name: Tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m pytest -q -p no:cacheprovider tests
+      - name: Cloud scheduling tests (standard library runner, no pytest)
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s tests/cloud -v
+
+  plugin-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/job-scan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate plugin manifest and skill
+        run: claude plugin validate . --strict
+
+  marketplace-validate:
+    # The root marketplace manifest lists job-scan (and the other plugins); validate it here too.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate the marketplace manifest
+        run: claude plugin validate .claude-plugin/marketplace.json

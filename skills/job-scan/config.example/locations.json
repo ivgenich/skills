@@ -1,0 +1,255 @@
+{
+  "version": 2,
+  "_doc": "Sample for a fictional candidate in Austin, Texas. `region` is the country the search covers: company-board postings outside it are dropped at collection. The tiers rank places inside it: core (commutable) > edge > out (in the country but too far). Aliases match case-folded with word boundaries. A named city beats a region; a bare 'United States' is unknown (passes, flagged). A state code places a posting in the region ('Dublin, OH', 'Paris, TX') unless it is also the code of a country abroad_markers names ('IL' with \"israel\", 'CA' with \"canada\", 'IN' with \"india\"): then the town decides, a tier city is in, a foreign marker is out ('Toronto, CA') and any other town is unknown (kept, flagged). presets/israel/locations.json is a second, complete example. Reference: docs/CONFIG.md.",
+  "region": {
+    "name": "United States",
+    "countries": [
+      "US",
+      "USA",
+      "United States",
+      "United States of America"
+    ],
+    "markers": [
+      "united states",
+      "united states of america",
+      "usa",
+      "us",
+      "u.s.",
+      "u.s.a."
+    ],
+    "patterns": [],
+    "state_codes": [
+      "AL",
+      "AK",
+      "AZ",
+      "AR",
+      "CA",
+      "CO",
+      "CT",
+      "DE",
+      "FL",
+      "GA",
+      "HI",
+      "ID",
+      "IL",
+      "IN",
+      "IA",
+      "KS",
+      "KY",
+      "LA",
+      "ME",
+      "MD",
+      "MA",
+      "MI",
+      "MN",
+      "MS",
+      "MO",
+      "MT",
+      "NE",
+      "NV",
+      "NH",
+      "NJ",
+      "NM",
+      "NY",
+      "NC",
+      "ND",
+      "OH",
+      "OK",
+      "OR",
+      "PA",
+      "RI",
+      "SC",
+      "SD",
+      "TN",
+      "TX",
+      "UT",
+      "VT",
+      "VA",
+      "WA",
+      "WV",
+      "WI",
+      "WY",
+      "DC"
+    ],
+    "board_mail_domains": [
+      "dice.com",
+      "builtin.com"
+    ]
+  },
+  "core": [
+    {
+      "city": "Austin",
+      "aliases": [
+        "austin, tx",
+        "austin texas",
+        "atx"
+      ]
+    },
+    {
+      "city": "Round Rock",
+      "aliases": []
+    },
+    {
+      "city": "Cedar Park",
+      "aliases": []
+    },
+    {
+      "city": "Pflugerville",
+      "aliases": []
+    },
+    {
+      "city": "Greater Austin",
+      "aliases": [
+        "austin area",
+        "austin metro",
+        "austin-round rock"
+      ],
+      "region": true
+    }
+  ],
+  "edge": [
+    {
+      "city": "Georgetown",
+      "aliases": [
+        "georgetown, tx"
+      ]
+    },
+    {
+      "city": "San Marcos",
+      "aliases": []
+    },
+    {
+      "city": "Leander",
+      "aliases": []
+    },
+    {
+      "city": "Kyle",
+      "aliases": []
+    }
+  ],
+  "out": [
+    {
+      "city": "Houston",
+      "aliases": []
+    },
+    {
+      "city": "Dallas",
+      "aliases": []
+    },
+    {
+      "city": "Fort Worth",
+      "aliases": []
+    },
+    {
+      "city": "San Antonio",
+      "aliases": []
+    },
+    {
+      "city": "El Paso",
+      "aliases": []
+    },
+    {
+      "city": "New York",
+      "aliases": [
+        "nyc",
+        "new york city"
+      ]
+    },
+    {
+      "city": "San Francisco",
+      "aliases": [
+        "bay area",
+        "san francisco bay area"
+      ]
+    },
+    {
+      "city": "Seattle",
+      "aliases": []
+    },
+    {
+      "city": "Boston",
+      "aliases": []
+    },
+    {
+      "city": "Chicago",
+      "aliases": []
+    },
+    {
+      "city": "Denver",
+      "aliases": []
+    },
+    {
+      "city": "Atlanta",
+      "aliases": []
+    },
+    {
+      "city": "Los Angeles",
+      "aliases": []
+    },
+    {
+      "city": "Miami",
+      "aliases": []
+    },
+    {
+      "city": "Washington, DC",
+      "aliases": [
+        "washington dc",
+        "washington, d.c."
+      ]
+    },
+    {
+      "city": "San Jose",
+      "aliases": []
+    },
+    {
+      "city": "Raleigh",
+      "aliases": []
+    },
+    {
+      "city": "Phoenix",
+      "aliases": []
+    }
+  ],
+  "remote_markers": [
+    "remote",
+    "work from home",
+    "wfh",
+    "anywhere"
+  ],
+  "hybrid_markers": [
+    "hybrid"
+  ],
+  "onsite_markers": [
+    "on-site",
+    "onsite",
+    "on site",
+    "in office",
+    "in-office"
+  ],
+  "abroad_markers": [
+    "canada",
+    "toronto",
+    "india",
+    "bangalore",
+    "delhi",
+    "israel",
+    "germany",
+    "berlin",
+    "london",
+    "dublin",
+    "paris",
+    "athens",
+    "vienna",
+    "nigeria",
+    "lagos",
+    "kenya",
+    "nairobi",
+    "new zealand",
+    "auckland",
+    "osaka",
+    "lyon",
+    "seville",
+    "gothenburg"
+  ],
+  "abroad_state_codes": []
+}

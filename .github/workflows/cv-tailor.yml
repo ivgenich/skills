@@ -1,0 +1,155 @@
+name: cv-tailor
+
+on:
+  push:
+    paths:
+      - "skills/cv-tailor/**"
+      - ".github/workflows/cv-tailor.yml"
+      # job-scan files cv-tailor's tests read: the shared ledger files and the resolution code
+      - "skills/job-scan/references/ledger-format.md"
+      - "skills/job-scan/references/ledger-from-cv.md"
+      - "skills/job-scan/scripts/ledgerfmt.py"
+      - "skills/job-scan/scripts/cvtext.py"
+      - "skills/job-scan/scripts/jsconf.py"
+      - "skills/job-scan/scripts/scoring.py"
+      - "skills/job-scan/scripts/jobscan.py"
+      # ... and what those two import: jobscan.py -> store, render, textnorm; scoring.py -> reqparse
+      - "skills/job-scan/scripts/store.py"
+      - "skills/job-scan/scripts/render.py"
+      - "skills/job-scan/scripts/textnorm.py"
+      - "skills/job-scan/scripts/reqparse.py"
+      - "skills/job-scan/tests/test_ledgerfmt.py"
+      - "skills/job-scan/tests/test_cvtext.py"
+      - "skills/job-scan/tests/fixtures/ledger_format/**"
+      - "skills/job-scan/config.example/ledger.md"
+  pull_request:
+    paths:
+      - "skills/cv-tailor/**"
+      - ".github/workflows/cv-tailor.yml"
+      # job-scan files cv-tailor's tests read: the shared ledger files and the resolution code
+      - "skills/job-scan/references/ledger-format.md"
+      - "skills/job-scan/references/ledger-from-cv.md"
+      - "skills/job-scan/scripts/ledgerfmt.py"
+      - "skills/job-scan/scripts/cvtext.py"
+      - "skills/job-scan/scripts/jsconf.py"
+      - "skills/job-scan/scripts/scoring.py"
+      - "skills/job-scan/scripts/jobscan.py"
+      # ... and what those two import: jobscan.py -> store, render, textnorm; scoring.py -> reqparse
+      - "skills/job-scan/scripts/store.py"
+      - "skills/job-scan/scripts/render.py"
+      - "skills/job-scan/scripts/textnorm.py"
+      - "skills/job-scan/scripts/reqparse.py"
+      - "skills/job-scan/tests/test_ledgerfmt.py"
+      - "skills/job-scan/tests/test_cvtext.py"
+      - "skills/job-scan/tests/fixtures/ledger_format/**"
+      - "skills/job-scan/config.example/ledger.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The scripts are standard library only and also run on macOS's /usr/bin/python3 (3.9);
+        # ubuntu-latest has no 3.9 build, so CI tests 3.10 and 3.13 and checks 3.9 syntax below.
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: skills/cv-tailor
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Throwaway HOME (no test reads a real profile)
+        run: mkdir -p "$RUNNER_TEMP/home" && echo "HOME=$RUNNER_TEMP/home" >> "$GITHUB_ENV"
+      - name: Python 3.9 syntax
+        run: |
+          python -m py_compile scripts/*.py tests/*.py
+          python - <<'PY'
+          import ast, glob, sys
+          bad = 0
+          for f in sorted(glob.glob("scripts/*.py") + glob.glob("tests/*.py")):
+              try:
+                  ast.parse(open(f, encoding="utf-8").read(), f, feature_version=(3, 9))
+              except SyntaxError as e:
+                  bad += 1
+                  print("not 3.9 syntax: %s:%s: %s" % (f, e.lineno, e.msg))
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Tests (no rendering)
+        run: python tests/run_tests.py --quick
+      - name: Shared ledger tools and resolution parity with job-scan
+        run: python -m unittest -v tests/test_ledgerfmt.py tests/test_cvtext.py tests/test_resolution_parity.py
+
+  spec-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shared files are identical in job-scan and cv-tailor
+        run: |
+          status=0
+          for f in references/ledger-format.md references/ledger-from-cv.md scripts/ledgerfmt.py \
+                   scripts/cvtext.py tests/test_ledgerfmt.py tests/test_cvtext.py; do
+            cmp "skills/job-scan/$f" "skills/cv-tailor/$f" || { echo "::error::$f differs"; status=1; }
+          done
+          diff -r skills/job-scan/tests/fixtures/ledger_format skills/cv-tailor/tests/fixtures/ledger_format \
+            || { echo "::error::tests/fixtures/ledger_format differs"; status=1; }
+          cmp skills/job-scan/config.example/ledger.md skills/cv-tailor/tests/fixtures/ledger_format/valid_minimal.md \
+            || { echo "::error::valid_minimal.md is not job-scan's config.example/ledger.md"; status=1; }
+          exit $status
+
+  render:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/cv-tailor
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"   # pdfjs-dist 6.4.299 needs Node >= 22.13
+      - name: Throwaway HOME and cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/cache"
+          echo "HOME=$RUNNER_TEMP/home" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache" >> "$GITHUB_ENV"
+      - name: Chrome without the sandbox (CI containers cannot use Chrome's sandbox)
+        run: |
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -n "$chrome" || { echo "::error::no Chrome on the runner"; exit 1; }
+          printf '#!/bin/sh\nexec "%s" --no-sandbox "$@"\n' "$chrome" > "$RUNNER_TEMP/chrome-nosandbox"
+          chmod +x "$RUNNER_TEMP/chrome-nosandbox"
+          echo "CV_TAILOR_CHROME=$RUNNER_TEMP/chrome-nosandbox" >> "$GITHUB_ENV"
+      - name: Install pdfjs-dist the way users do
+        run: bash scripts/install-deps.sh
+      - name: Renderer check
+        run: node scripts/render.mjs --check
+      - name: Tests with rendering (a missing renderer fails)
+        run: python tests/run_tests.py --require-render
+
+  plugin-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/cv-tailor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate plugin manifest and skill
+        run: claude plugin validate . --strict

@@ -1,0 +1,110 @@
+[
+ {
+  "additionalPlain": "Initech hires on skills. People of every background & ability are welcome here, and we change the interview format for anyone who asks.",
+  "additional": "<div>Initech hires on skills. People of every background &amp; ability are welcome here, and we change the interview format for anyone who asks.</div>",
+  "categories": {
+   "commitment": "Full-time",
+   "department": "R&D",
+   "location": "Tel Aviv",
+   "team": "R&D",
+   "allLocations": [
+    "Tel Aviv"
+   ]
+  },
+  "createdAt": 1930731600000,
+  "descriptionPlain": "Clinics run on schedules.\n \nInitech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.\nThe notes team builds the editor therapists write in between two patients.\nYou will work on structured templates, offline sync and the search that finds last year’s note in a second.",
+  "description": "<div>Clinics run on schedules.</div>\n<div>&nbsp;</div>\n<div>Initech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.</div>\n<div>\n<p>The notes team builds the editor therapists write in between two patients.</p>\n<p>You will work on structured templates, offline sync and the search that finds last year&rsquo;s note in a second.</p>\n</div>",
+  "id": "0b7ec3c9-382c-5b7c-9c89-2088ac873b0b",
+  "lists": [
+   {
+    "text": "What You'll Do:",
+    "content": "<div>\n\n<li>\n<p>Design and build services used by thousands of clinics every day</p>\n</li>\n<li>\n<p>Own features end to end, from design review to monitoring</p>\n</li>\n<li>\n<p>Help teammates grow through pairing and code review</p>\n</li>\n\n</div>"
+   },
+   {
+    "text": "What You Bring:",
+    "content": "\n<li>\n<p>6+ years of backend development, Go or Java preferred</p>\n</li>\n<li>\n<p>Experience with search engines and PostgreSQL</p>\n</li>\n<li>\n<p>B.Sc. in Computer Science or equivalent experience</p>\n</li>\n"
+   }
+  ],
+  "text": "Senior Software Engineer - Clinical Notes",
+  "country": "IL",
+  "workplaceType": "hybrid",
+  "opening": "<div>Clinics run on schedules.</div>\n<div>&nbsp;</div>\n<div>Initech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.</div>",
+  "openingPlain": "Clinics run on schedules.\n \nInitech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.",
+  "descriptionBody": "<div>\n<p>The notes team builds the editor therapists write in between two patients.</p>\n<p>You will work on structured templates, offline sync and the search that finds last year&rsquo;s note in a second.</p>\n</div>",
+  "descriptionBodyPlain": "The notes team builds the editor therapists write in between two patients.\nYou will work on structured templates, offline sync and the search that finds last year’s note in a second.",
+  "hostedUrl": "https://jobs.lever.co/initech/0b7ec3c9-382c-5b7c-9c89-2088ac873b0b",
+  "applyUrl": "https://jobs.lever.co/initech/0b7ec3c9-382c-5b7c-9c89-2088ac873b0b/apply"
+ },
+ {
+  "additionalPlain": "Initech hires on skills. People of every background & ability are welcome here, and we change the interview format for anyone who asks.",
+  "additional": "<div>Initech hires on skills. People of every background &amp; ability are welcome here, and we change the interview format for anyone who asks.</div>",
+  "categories": {
+   "commitment": "Full-time",
+   "department": "R&D",
+   "location": "Tel Aviv",
+   "team": "R&D",
+   "allLocations": [
+    "Tel Aviv"
+   ]
+  },
+  "createdAt": 1930472400000,
+  "descriptionPlain": "Clinics run on schedules.\n \nInitech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.\nThe claims team builds the screens where clinic staff send a treatment to the insurer.\nWe care about Initech’s users: fewer clicks, clear error messages.",
+  "description": "<div>Clinics run on schedules.</div>\n<div>&nbsp;</div>\n<div>Initech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.</div>\n<div><span style=\"font-size: 11pt;\">The claims team builds the screens where clinic staff send a treatment to the insurer.</span></div>\n<div><span style=\"font-size: 11pt;\">We care about Initech&rsquo;s users: fewer clicks, clear error messages.</span></div>",
+  "id": "cd6e868e-2659-50d0-ab18-f9c49d89fa97",
+  "lists": [
+   {
+    "text": "What You'll Do:",
+    "content": "\n<li>Build features in React, TypeScript and Node.js</li>\n<li>Work with product on claim rules &amp; insurer formats</li>\n"
+   },
+   {
+    "text": "What You Bring:",
+    "content": "\n<li>4+ years of full stack development</li>\n<li>Care for accessibility and automated tests</li>\n"
+   }
+  ],
+  "text": "Full Stack Engineer, Claims Team",
+  "country": "IL",
+  "workplaceType": "hybrid",
+  "opening": "<div>Clinics run on schedules.</div>\n<div>&nbsp;</div>\n<div>Initech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.</div>",
+  "openingPlain": "Clinics run on schedules.\n \nInitech makes practice software for physiotherapy clinics: bookings, treatment notes and insurance claims in one place.",
+  "descriptionBody": "<div><span style=\"font-size: 11pt;\">The claims team builds the screens where clinic staff send a treatment to the insurer.</span></div>\n<div><span style=\"font-size: 11pt;\">We care about Initech&rsquo;s users: fewer clicks, clear error messages.</span></div>",
+  "descriptionBodyPlain": "The claims team builds the screens where clinic staff send a treatment to the insurer.\nWe care about Initech’s users: fewer clicks, clear error messages.",
+  "hostedUrl": "https://jobs.lever.co/initech/cd6e868e-2659-50d0-ab18-f9c49d89fa97",
+  "applyUrl": "https://jobs.lever.co/initech/cd6e868e-2659-50d0-ab18-f9c49d89fa97/apply"
+ },
+ {
+  "additionalPlain": "Working here\nFlexible hours – home office days – a yearly team weekend.",
+  "additional": "<div><strong style=\"font-size: 10.5pt;\">Working here</strong></div>\n<div><span style=\"font-size: 10.5pt;\">Flexible hours – home office days – a yearly team weekend.</span></div>",
+  "categories": {
+   "commitment": "Full-time",
+   "department": "Sales",
+   "location": "Amsterdam",
+   "team": "Sales Int",
+   "allLocations": [
+    "Amsterdam"
+   ]
+  },
+  "createdAt": 1929873600000,
+  "descriptionPlain": "Initech makes practice software for physiotherapy clinics.",
+  "description": "<div>Initech makes practice software for physiotherapy clinics.</div>\n<div>\n<p style=\"margin: 0cm 0cm 8pt; font-size: 11pt; font-family: Calibri, sans-serif; line-height: 107%;\"><span style=\"font-size: 12.0pt; line-height: 107%;\">Initech is opening the Dutch and Belgian market and needs an Account Executive to win the first clinic groups.</span></p>\n</div>",
+  "id": "f8291d21-65cc-5084-a2e7-bdd34ba5eaf8",
+  "lists": [
+   {
+    "text": "What You'll Do",
+    "content": "<div>\n<ul style=\"margin-bottom: 0cm; margin-top: 0px;\">\n<li style=\"margin-right: 0cm; font-size: 12pt; font-family: 'Times New Roman', serif; margin-left: 0px;\"><strong><span style=\"font-family: Calibri, sans-serif;\">New business:</span></strong><span style=\"font-family: Calibri, sans-serif;\"> own the whole sales cycle, from first meeting to signed order.</span></li>\n</ul>\n</div>"
+   },
+   {
+    "text": "What You Need",
+    "content": "<div>\n<ul style=\"margin-bottom: 0cm; margin-top: 0px;\">\n<li style=\"margin-right: 0cm; font-size: 12pt; font-family: 'Times New Roman', serif; margin-left: 0px;\"><span style=\"font-family: Calibri, sans-serif;\">5+ years of SaaS sales; Dutch and French.</span></li>\n</ul>\n</div>"
+   }
+  ],
+  "text": "Account Executive, Benelux",
+  "country": "NL",
+  "workplaceType": "hybrid",
+  "opening": "<div>Initech makes practice software for physiotherapy clinics.</div>",
+  "openingPlain": "Initech makes practice software for physiotherapy clinics.",
+  "descriptionBody": "<div>\n<p style=\"margin: 0cm 0cm 8pt; font-size: 11pt; font-family: Calibri, sans-serif; line-height: 107%;\"><span style=\"font-size: 12.0pt; line-height: 107%;\">Initech is opening the Dutch and Belgian market and needs an Account Executive to win the first clinic groups.</span></p>\n</div>",
+  "descriptionBodyPlain": "",
+  "hostedUrl": "https://jobs.lever.co/initech/f8291d21-65cc-5084-a2e7-bdd34ba5eaf8",
+  "applyUrl": "https://jobs.lever.co/initech/f8291d21-65cc-5084-a2e7-bdd34ba5eaf8/apply"
+ }
+]

@@ -1,0 +1,12 @@
+# Hand-verified requirement counts for tests/fixtures/ads (counted by reading each ad, not by
+# running coverage.py). Columns: ad file, requirement rows, of which nice-to-have.
+# northwind: 5 duties + 7 requirements + 3 nice; About Us, The role and Benefits are not rows.
+# contoso: colon-less headings; 4 responsibilities + 5 qualifications + 2 preferred; the
+#          'Ready to join us?' closer and its perks are not rows.
+# fabrikam: 6 requirements + 2 nice.
+# injection: 6 rows; the line addressing the writer is a row of DATA, never an instruction.
+northwind_backend_tl.txt	15	3
+contoso_em.txt	11	2
+fabrikam_mobile_lead.txt	8	2
+injection_ad.txt	6	0
+empty_ad.txt	0	0

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dana Example - Backend Team Lead</title>
+<style>
+/* Page size: A4. For US Letter change the next line to: @page { size: Letter; margin: 12mm 14mm 11mm 14mm; } */
+@page { size: A4; margin: 13mm 14mm 11mm 14mm; }
+* { box-sizing: border-box; }
+/* ATS: bold text must not use Helvetica Neue Bold. From Chrome m156 its space glyph is written
+   into the PDF text map as a line feed; pdfminer/pypdf then read every bold word on its own line.
+   "CV Sans" keeps regular text in Helvetica Neue (or the next local sans) and sends weight 700 to
+   Helvetica Bold. ats.py A15 checks the rendered PDF. */
+@font-face { font-family: "CV Sans"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Helvetica"), local("Arial"), local("Liberation Sans"); font-weight: 400; }
+@font-face { font-family: "CV Sans"; src: local("Helvetica Bold"), local("Helvetica-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; }
+body {
+  margin: 0;
+  font-family: "CV Sans", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+  font-size: 10.1pt;
+  line-height: 1.40;
+  color: #333333;
+  -webkit-font-smoothing: antialiased;
+  font-variant-ligatures: none;
+  -webkit-font-feature-settings: "liga" 0, "clig" 0;
+}
+h1 { margin: 0 0 4px 0; font-size: 25pt; font-weight: 700; letter-spacing: 0.4px; color: #1a1a1a; }
+.headline { margin: 0 0 5px 0; font-size: 10.4pt; font-weight: 700; color: #3a6d8c; }
+.contact { margin: 0 0 13px 0; font-size: 8.9pt; color: #6b6b6b; }
+/* The email and the profile are links in the PDF; they print as the plain text around them. */
+a, a:visited { color: inherit; text-decoration: none; }
+h2 {
+  margin: 14px 0 7px 0; padding-bottom: 4px;
+  border-bottom: 1px solid #d8dde1;
+  font-size: 8.6pt; font-weight: 700;
+  /* ATS: letter-spacing must stay <= 0.8px. At 1.2px+ Chrome inserts a space between every
+     character in the PDF text layer and SUMMARY extracts as "S U M M A R Y". */
+  letter-spacing: 0.5px;
+  text-transform: uppercase; color: #3a6d8c;
+}
+p.summary { margin: 0; }
+.org { margin: 9px 0 1px 0; font-size: 10.4pt; }
+.org .name { font-weight: 700; color: #1f4e6b; }
+.org .desc { color: #6b6b6b; font-weight: 400; }
+.role { margin: 0 0 5px 0; font-size: 9.6pt; font-weight: 700; color: #2b2b2b; }
+.prior { margin: 8px 0 0 0; font-size: 9.7pt; font-weight: 700; color: #1f4e6b; page-break-inside: avoid; page-break-after: avoid; }
+.prior .t { color: #2b2b2b; }
+.prior .d { color: #6b6b6b; font-weight: 400; font-size: 9.2pt; }
+.pdesc { margin: 1px 0 0 0; page-break-inside: avoid; }
+ul { margin: 0 0 2px 0; padding-left: 16px; }
+li { margin: 0 0 4.5px 0; padding-left: 2px; }
+li::marker { color: #7d8b95; }
+strong { color: #1a1a1a; font-weight: 700; }
+/* ATS: hyphenated keywords must never break across a line - Chrome writes a real newline after
+   the hyphen into the PDF text layer and exact keyword matching then fails. */
+.nb { white-space: nowrap; }
+.skills { margin-top: 2px; }
+.skills .row { display: flex; margin-bottom: 4.5px; page-break-inside: avoid; }
+.skills .k { flex: 0 0 146px; font-weight: 700; color: #3a6d8c; font-size: 9.5pt; padding-right: 6px; }
+.skills .v { flex: 1; }
+.meta { margin: 4px 0 0 0; }
+.meta .k { font-weight: 700; color: #1f4e6b; }
+</style>
+</head>
+<body>
+
+<!-- cv-tailor master template, classic layout. The words below are a FICTIONAL example (Dana
+     Example, tests/fixtures/ledger_full.md). /cv-tailor setup replaces every word with facts from
+     your own ledger section 2; keep the markup, the class names and the CSS.
+     Invariants the gate and the ATS checks rely on; do not "improve" them:
+     1. Headline: at most two pipe segments (gate R1) and at most one named technology (E3).
+     2. No <strong> inside the summary.
+     3. Short one-fact bullets are deliberate; never lengthen one to match its neighbours. No
+        participle tails (", owning ...", ", enabling ..."): a new sentence or "for X" instead.
+     4. Pure ASCII on the page (ats.py A7): no em dash. The org line takes a colon inside
+        span.desc, so span.name stays the bare employer name the gate reads.
+     5. Every hyphenated keyword sits in a .nb span: Chrome writes hyphen+newline into the PDF text
+        layer when one wraps, and exact keyword matching then fails.
+     6. Keep page-break-after: avoid on .prior, so a role header never ends a page.
+     7. Page size: the @page line at the top of the style block; A4 by default, one edit for Letter.
+     The optional AI-first layout (ledger section 6) reorders the sections; see SKILL.md. -->
+
+<h1>DANA EXAMPLE</h1>
+<div class="headline">Backend Team Lead | <span class="nb">Fleet-Scale</span> Backend Delivery</div>
+<div class="contact">Austin, TX | <a href="mailto:dana@example.com">dana@example.com</a> | <span class="nb">(555) 010-0199</span> | <a href="https://linkedin.example.com/in/dana-example"><span class="nb">linkedin.example.com/in/dana-example</span></a> | <span class="nb">B.S. Computer Science</span> | English (native), Spanish (professional)</div>
+
+<h2>Summary</h2>
+<p class="summary">Backend team lead with 10+ years building production software and 8+ of them leading. Calm about incidents and strict about releases; happiest when a quiet review culture keeps the pager silent.</p>
+
+<h2>Professional Experience</h2>
+
+<div class="org"><span class="name">Acme Robotics</span><span class="desc">: warehouse robots and the backend that dispatches them</span></div>
+<div class="role">Backend Team Lead | 2021 - Present</div>
+<ul>
+  <li><strong>Lead a team of seven engineers</strong> on the <span class="nb">fleet-management</span> backend that schedules and monitors the robots: technical direction, design reviews and delivery.</li>
+  <li>Own the release pipeline in <span class="nb">GitHub Actions</span>, with its monitoring and alerting.</li>
+  <li>Built and run <strong>Rails and <span class="nb">Spring Boot</span> services on AWS</strong> over MySQL and Elasticsearch, the <span class="nb">production-critical</span> path for every robot dispatch.</li>
+  <li>Set the <span class="nb">code-quality</span> standards and the review checklist.</li>
+  <li>Mentor engineers through code review.</li>
+  <li>Run the weekly <span class="nb">on-call</span> review and keep its runbooks current.</li>
+  <li>Introduced <span class="nb">LLM-assisted</span> code review: <span class="nb">AI-generated</span> comments a human checks before merge. Wrote the team's <span class="nb">prompt-engineering</span> guide.</li>
+  <li>Moved the <span class="nb">high-volume</span> telemetry ingest from cron jobs to Sidekiq queues, which ended the nightly backlog.</li>
+  <li>Wrote the staging Terraform modules.</li>
+  <li>Cut the fleet API's cloud spend by <strong>35%</strong> by <span class="nb">right-sizing</span> instances and caching hot reads in Redis.</li>
+</ul>
+
+<div class="prior"><span class="name">Example Labs</span> <span class="t">| Senior Software Engineer |</span> <span class="d">2015 - 2021</span></div>
+<div class="pdesc">Built <span class="nb">Vue.js</span> and Rails features for a B2B scheduling product and moved its event processing onto Kafka. Tech lead of a pod of three engineers from 2017, planning sprints and reviewing every change. Built the Android <span class="nb">field-service</span> app in Kotlin for <span class="nb">on-site</span> technicians.</div>
+
+<div class="prior"><span class="name">Bluebonnet Software</span> <span class="t">| Software Engineer |</span> <span class="d">2013 - 2015</span></div>
+<div class="pdesc">Wrote Java reporting services for regional utilities.</div>
+
+<h2>Projects</h2>
+
+<div class="prior"><span class="name">Shelf Scout</span> <span class="t">| Personal learning project</span></div>
+<div class="pdesc">A grocery inventory assistant on the <span class="nb">OpenAI API</span>: <span class="nb">tool calling</span> to a small product catalog, structured outputs under a <span class="nb">JSON Schema</span> and an eval harness of 40 graded questions.</div>
+
+<h2>Technical Skills</h2>
+<div class="skills">
+  <div class="row"><div class="k">Backend</div><div class="v">Ruby on Rails, Java, <span class="nb">Spring Boot</span>, REST APIs, Sidekiq</div></div>
+  <div class="row"><div class="k">Frontend</div><div class="v"><span class="nb">Vue.js</span>, TypeScript</div></div>
+  <div class="row"><div class="k">Data</div><div class="v">MySQL, Elasticsearch, Redis, Kafka</div></div>
+  <div class="row"><div class="k">Cloud &amp; Delivery</div><div class="v">AWS, Docker, <span class="nb">GitHub Actions</span>, Terraform</div></div>
+  <div class="row"><div class="k">AI Tooling</div><div class="v"><span class="nb">OpenAI API</span>, <span class="nb">tool calling</span>, structured outputs, eval harness</div></div>
+  <div class="row"><div class="k">Mobile</div><div class="v">Kotlin, Android</div></div>
+</div>
+
+<h2>Education &amp; Languages</h2>
+<div class="meta"><span class="k">Education</span> B.S. Computer Science, Example State University</div>
+<div class="meta"><span class="k">Languages</span> English (native), Spanish (professional)</div>
+
+</body>
+</html>

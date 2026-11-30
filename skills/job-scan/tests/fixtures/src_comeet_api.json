@@ -1,0 +1,200 @@
+[
+ {
+  "name": "Channel Partner Manager",
+  "department": "Sales & Partnerships",
+  "url_comeet_hosted_page": "https://www.comeet.com/jobs/contoso/0A.00A/channel-partner-manager/1B.00B",
+  "url_recruit_hosted_page": "https://www.comeet.com/jobs/contoso/0A.00A/channel-partner-manager/1B.00B",
+  "url_active_page": "https://contoso.example.com/careers/channel-partner-manager",
+  "employment_type": "Full-time",
+  "experience_level": "Senior",
+  "uid": "1B.00B",
+  "location": {
+   "name": "Canada",
+   "country": "CA",
+   "city": "Vancouver",
+   "state": "BC",
+   "postal_code": "",
+   "street_name": "",
+   "arrival_instructions": null,
+   "street_number": null,
+   "timezone": "America/Vancouver",
+   "location_uid": "C3.001",
+   "is_remote": true
+  },
+  "internal_use_custom_id": null,
+  "is_consent_needed": false,
+  "is_sms_consent_needed": false,
+  "referrals_reward": "500$",
+  "is_reward": true,
+  "is_company_reward": false,
+  "company_referrals_reward": "500$ (all positions) 1500$ (R&D positions)",
+  "url_detected_page": "https://contoso.example.com/careers/channel-partner-manager",
+  "picture_url": null,
+  "time_updated": "2031-03-06T21:14:09Z",
+  "company_name": "contoso.example",
+  "is_internal": false,
+  "linkedin_job_posting_id": null,
+  "workplace_type": "Remote",
+  "details": [
+   {
+    "name": "Description",
+    "value": "<p>Contoso builds podcast editing tools for small studios. You will look after our reseller partners on the west coast.</p>",
+    "order": 1
+   },
+   {
+    "name": "Requirements",
+    "value": "<p><strong>Bonus points:</strong></p><ul><li>2+ years working with channel partners</li><li>Comfortable with quarterly targets</li></ul>",
+    "order": 2
+   }
+  ],
+  "categories": [
+   {
+    "name": "Employee type",
+    "value": null,
+    "order": 1
+   },
+   {
+    "name": "Team",
+    "value": "Sales",
+    "order": 2
+   },
+   {
+    "name": "Referral bonus",
+    "value": "500",
+    "order": 3
+   }
+  ]
+ },
+ {
+  "name": "Full Stack Engineer, Episode Editor",
+  "department": "Engineering",
+  "url_comeet_hosted_page": "https://www.comeet.com/jobs/contoso/0A.00A/full-stack-engineer-episode-editor/1C.00C",
+  "url_recruit_hosted_page": "https://www.comeet.com/jobs/contoso/0A.00A/full-stack-engineer-episode-editor/1C.00C",
+  "url_active_page": "https://contoso.example.com/careers/full-stack-engineer-episode-editor",
+  "employment_type": "Full-time",
+  "experience_level": "Senior",
+  "uid": "1C.00C",
+  "location": {
+   "name": "Israel",
+   "country": "IL",
+   "city": "Tel Aviv-Yafo",
+   "state": "Tel Aviv District",
+   "postal_code": "",
+   "street_name": "1 Example Street, Tel Aviv-Yafo, Israel",
+   "arrival_instructions": "<p>Take the lift to the third floor.</p><p><b><a href=\"https://maps.example.invalid/contoso-office\" target=\"\">Map and parking</a></b></p><p>Ask for Contoso at the front desk.</p>",
+   "street_number": null,
+   "timezone": "Asia/Jerusalem",
+   "location_uid": "E3.001",
+   "is_remote": false
+  },
+  "internal_use_custom_id": null,
+  "is_consent_needed": false,
+  "is_sms_consent_needed": false,
+  "referrals_reward": null,
+  "is_reward": false,
+  "is_company_reward": true,
+  "company_referrals_reward": "500$ (all positions) 1500$ (R&D positions)",
+  "url_detected_page": "https://contoso.example.com/careers/full-stack-engineer-episode-editor",
+  "picture_url": null,
+  "time_updated": "2031-03-12T06:31:47Z",
+  "company_name": "contoso.example",
+  "is_internal": false,
+  "linkedin_job_posting_id": null,
+  "workplace_type": "On-site",
+  "details": [
+   {
+    "name": "Description",
+    "value": "<p>The episode editor is where hosts trim, mix and publish each show.</p><p>משרה מלאה, חמישה ימים במשרד.</p>",
+    "order": 1
+   },
+   {
+    "name": "Requirements",
+    "value": "<p><b>Bonus points:</b></p><ul><li>3+ years of full stack experience</li><li>React &amp; Node.js</li></ul>",
+    "order": 2
+   }
+  ],
+  "categories": [
+   {
+    "name": "Employee type",
+    "value": "Headcount",
+    "order": 1
+   },
+   {
+    "name": "Team",
+    "value": "Editor",
+    "order": 2
+   },
+   {
+    "name": "Referral bonus",
+    "value": "1500",
+    "order": 3
+   }
+  ]
+ },
+ {
+  "name": "Senior Backend Engineer, Payouts",
+  "department": "Engineering",
+  "url_comeet_hosted_page": "https://www.comeet.com/jobs/contoso/0A.00A/senior-backend-engineer-payouts/1A.00A",
+  "url_recruit_hosted_page": "https://www.comeet.com/jobs/contoso/0A.00A/senior-backend-engineer-payouts/1A.00A",
+  "url_active_page": "https://contoso.example.com/careers/senior-backend-engineer-payouts",
+  "employment_type": "Full-time",
+  "experience_level": "Senior",
+  "uid": "1A.00A",
+  "location": {
+   "name": "Israel",
+   "country": "IL",
+   "city": "Tel Aviv-Yafo",
+   "state": "Tel Aviv District",
+   "postal_code": "",
+   "street_name": "1 Example Street, Tel Aviv-Yafo, Israel",
+   "arrival_instructions": "<p>Take the lift to the third floor.</p><p><b><a href=\"https://maps.example.invalid/contoso-office\" target=\"\">Map and parking</a></b></p><p>Ask for Contoso at the front desk.</p>",
+   "street_number": null,
+   "timezone": "Asia/Jerusalem",
+   "location_uid": "E3.001",
+   "is_remote": false
+  },
+  "internal_use_custom_id": null,
+  "is_consent_needed": false,
+  "is_sms_consent_needed": false,
+  "referrals_reward": null,
+  "is_reward": false,
+  "is_company_reward": true,
+  "company_referrals_reward": "500$ (all positions) 1500$ (R&D positions)",
+  "url_detected_page": "https://contoso.example.com/careers/senior-backend-engineer-payouts",
+  "picture_url": null,
+  "time_updated": "2031-03-12T08:02:55Z",
+  "company_name": "contoso.example",
+  "is_internal": false,
+  "linkedin_job_posting_id": null,
+  "workplace_type": "On-site",
+  "details": [
+   {
+    "name": "Description",
+    "value": "<p>Payouts sends earnings to twelve thousand podcast hosts every month.</p>\n<p>You will own the payout scheduler and the ledger behind it.</p>",
+    "order": 1
+   },
+   {
+    "name": "Requirements",
+    "value": "<p><strong>Bonus points:</strong></p><ul><li>5+ years of backend engineering</li><li>Payments or ledger systems</li><li>PostgreSQL at scale</li></ul>",
+    "order": 2
+   }
+  ],
+  "categories": [
+   {
+    "name": "Employee type",
+    "value": "Headcount",
+    "order": 1
+   },
+   {
+    "name": "Team",
+    "value": "Payouts",
+    "order": 2
+   },
+   {
+    "name": "Referral bonus",
+    "value": "1500",
+    "order": 3
+   }
+  ]
+ }
+]

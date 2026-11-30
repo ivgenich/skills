@@ -1,0 +1,155 @@
+{
+ "jobs": [
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/globex/jobs/4000000313",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5000000313,
+   "location": {
+    "name": "Denver, Colorado, United States"
+   },
+   "metadata": null,
+   "id": 4000000313,
+   "updated_at": "2031-03-11T10:05:00-04:00",
+   "requisition_id": "GX-313",
+   "title": "Account Manager, Transit Agencies",
+   "company_name": "Globex",
+   "first_published": "2031-03-11T10:05:00-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Globex makes planning software for city transit agencies: timetables, crew rosters and the live board that tells riders when the next bus comes. We are a calm, profitable company with offices in Denver and Tel Aviv.&lt;/p&gt;&lt;/div&gt;\n&lt;p class=&quot;intro&quot;&gt;Globex is hiring an account manager for transit agencies in the western states.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;What you will do:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Look after a book of thirty agencies and plan their renewals&lt;/li&gt;\n&lt;li&gt;Run product walkthroughs &amp;amp; collect feedback for the roadmap&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&lt;strong&gt;What we look for:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;3+ years in B2B account management&lt;/li&gt;\n&lt;li&gt;Happy to travel a few days a month&lt;/li&gt;\n&lt;/ul&gt;\n",
+   "departments": [
+    {
+     "id": 4000000413,
+     "name": "Sales",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "offices": [
+    {
+     "id": 4000000521,
+     "name": "Denver Office",
+     "location": "Denver, Colorado, United States",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/globex/jobs/4000000312",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5000000312,
+   "location": {
+    "name": "Tel Aviv-Yafo, Tel Aviv District, Israel"
+   },
+   "metadata": null,
+   "id": 4000000312,
+   "updated_at": "2031-03-04T09:30:00-05:00",
+   "requisition_id": "GX-312",
+   "title": "Engineering Manager",
+   "company_name": "Globex",
+   "first_published": "2031-01-20T08:15:00-05:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Globex makes planning software for city transit agencies: timetables, crew rosters and the live board that tells riders when the next bus comes. We are a calm, profitable company with offices in Denver and Tel Aviv.&lt;/p&gt;&lt;/div&gt;\n&lt;p class=&quot;intro&quot;&gt;Globex wants an Engineering Manager to run the live board team: seven engineers who own arrival predictions, the rider app feed and the screens at every stop.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;What you will do:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Hire, coach and lead seven full-stack engineers&lt;/li&gt;\n&lt;li&gt;Take the roadmap to release together with product and design&lt;/li&gt;\n&lt;li&gt;Keep predictions fresh: latency budgets, load tests and alerting&lt;/li&gt;\n&lt;li&gt;Stay close to the code through reviews and design discussions&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&lt;strong&gt;What we look for:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;4+ years managing software engineers&lt;/li&gt;\n&lt;li&gt;Hands-on background in Kotlin or TypeScript&lt;/li&gt;\n&lt;li&gt;Experience with streaming data (Kafka, Flink or similar)&lt;/li&gt;\n&lt;li&gt;Clear written communication in English&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;משרה מלאה במשרד בתל אביב, שלושה ימים בשבוע.&lt;/p&gt;\n&lt;p&gt;Benefits &amp;amp; perks: a learning budget, a yearly team trip, flexible hours.&lt;/p&gt;",
+   "departments": [
+    {
+     "id": 4000000412,
+     "name": "Engineering",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "offices": [
+    {
+     "id": 4000000522,
+     "name": "Tel Aviv Office",
+     "location": "Tel Aviv-Yafo, Tel Aviv District, Israel",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  },
+  {
+   "absolute_url": "https://job-boards.eu.greenhouse.io/globex/jobs/4000000311",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5000000311,
+   "location": {
+    "name": "Tel Aviv-Yafo, Tel Aviv District, Israel"
+   },
+   "metadata": [
+    {
+     "id": 4000000611,
+     "name": "Workplace type",
+     "value": "Hybrid",
+     "value_type": "single_select"
+    }
+   ],
+   "id": 4000000311,
+   "updated_at": "2031-03-03T07:40:00-05:00",
+   "requisition_id": "GX-311",
+   "title": "Customer Support Engineer",
+   "company_name": "Globex",
+   "first_published": "2031-02-02T06:20:00-05:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Globex makes planning software for city transit agencies: timetables, crew rosters and the live board that tells riders when the next bus comes. We are a calm, profitable company with offices in Denver and Tel Aviv.&lt;/p&gt;&lt;/div&gt;\n&lt;p class=&quot;intro&quot;&gt;Help transit planners when a timetable will not publish, and make sure it never fails the same way twice.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;What you will do:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Answer escalated tickets from agency planners&lt;/li&gt;\n&lt;li&gt;Reproduce issues and write clear bug reports&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&lt;strong&gt;What we look for:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;2+ years in technical support&lt;/li&gt;\n&lt;li&gt;Comfortable with SQL and browser developer tools&lt;/li&gt;\n&lt;/ul&gt;\n",
+   "departments": [
+    {
+     "id": 4000000411,
+     "name": "Support",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "offices": [
+    {
+     "id": 4000000522,
+     "name": "Tel Aviv Office",
+     "location": "Tel Aviv-Yafo, Tel Aviv District, Israel",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  }
+ ],
+ "meta": {
+  "total": 3
+ }
+}

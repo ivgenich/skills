@@ -1,0 +1,36 @@
+Acme makes the booking software that small clinics, salons and repair shops run their day on. Our engineers work in small teams, talk to customers often and care more about a calm release than a clever one. If you like owning a service from the first sketch to the pager, and you would rather fix the cause than the symptom, you will feel at home in the Acme engineering group.
+
+We are hiring a Team Leader for the scheduling team, which owns the calendar engine, reminders and the public booking pages. You will lead the people, keep the plan honest and make sure the service stays up during the morning rush.
+
+What will you do?:
+
+- Run the team's plan for the quarter, set realistic dates and flag slips to the other teams before they hurt.
+- Act as the owner of production health for the scheduling services, from safe rollouts to leading the incident call.
+- Coach engineers through pairing, design reviews and honest feedback, and keep security in every design discussion.
+- Agree interfaces and shared timelines with the payments and notifications team leads.
+- Shape the team's rituals, from planning to retrospectives, so the work flows at a steady pace.
+
+Requirements:
+
+- Strong hands-on engineer who earns trust through technical decisions as much as through planning.
+- Proven background in running production systems, on-call rotations and blameless incident reviews.
+- Experience mentoring engineers of different levels and running code reviews that teach rather than block.
+- Ability to work across product, design and support, and to settle cross-team dependencies without drama.
+- Good working knowledge of Scrum or Kanban and the judgment to adapt either one to the team.
+- Track record of delivering multi-quarter software projects from design document to general availability.
+
+Nice to have
+
+- Experience working with data science teams to bring models into a customer-facing product.
+- Familiarity with privacy rules for health and personal data in a SaaS product.
+- Earlier time in a company that grew from tens to hundreds of engineers.
+
+Working with AI
+
+The team decides and the people lead, but we lean on AI assistants for the routine parts of the job. They draft the weekly status note, summarise long review threads, suggest missing test cases and point at risky changes before a release, so that more of each week goes to the conversations and design problems that only people can solve.
+
+Equal opportunities:
+
+At Acme, we're not about checklists. If some of the points above do not describe you yet but you think you could do this job well, send us your application anyway and tell us why.
+
+Acme welcomes people of every background and believes a team that looks like its customers builds a better product. Hiring here is based on merit alone: we give the same chance to everyone whatever their age, beliefs, colour, disability, ethnicity, gender, gender identity, marital status, national origin, religion or sexual orientation. We also adapt our interview process, our office and our tools for anyone who asks, with no questions about why.

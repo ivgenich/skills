@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "cv-tailor",
+  "displayName": "cv-tailor",
+  "version": "1.0.0",
+  "description": "Tailors your CV to one job ad and ships a two-page PDF in which every sentence traces to your own fact ledger. Independent drafters and validators, then deterministic gates for the ATS text extractor, the AI screener and a human's quick scan. Pairs with job-scan's tracker; the ledger stays on your computer.",
+  "author": { "name": "Ivgeni Chertok", "url": "https://github.com/ivgenich" },
+  "homepage": "https://github.com/ivgenich/skills/tree/main/skills/cv-tailor",
+  "repository": "https://github.com/ivgenich/skills",
+  "license": "MIT",
+  "keywords": ["cv", "resume", "job-search", "ats", "tailoring", "pdf", "fact-ledger"]
+}

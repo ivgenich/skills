@@ -1,0 +1,60 @@
+{
+ "total": 6,
+ "jobPostings": [
+  {
+   "title": "Ledger Services Backend Engineer (Staff)",
+   "externalPath": "/job/Israel-Tel-Aviv/Ledger-Services-Backend-Engineer--Staff-_JR1000101",
+   "locationsText": "Israel, Tel Aviv",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR1000101"
+   ]
+  },
+  {
+   "title": "Test Automation Engineer, Card Issuing",
+   "externalPath": "/job/Israel-Haifa/Test-Automation-Engineer--Card-Issuing_JR1000108",
+   "locationsText": "2 Locations",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR1000108"
+   ]
+  },
+  {
+   "title": "Director, Product Management – Merchant Tools",
+   "externalPath": "/job/Israel-Haifa/Director--Product-Management---Merchant-Tools_JR1000102",
+   "locationsText": "3 Locations",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR1000102"
+   ]
+  },
+  {
+   "title": "Risk Services Reliability Engineer",
+   "externalPath": "/job/Israel-Tel-Aviv/Risk-Services-Reliability-Engineer_JR1000105",
+   "locationsText": "Israel, Tel Aviv",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR1000105"
+   ]
+  },
+  {
+   "title": "Payment Terminal Firmware Engineer",
+   "externalPath": "/job/Israel-Tel-Aviv/Payment-Terminal-Firmware-Engineer_JR1000106-1",
+   "locationsText": "2 Locations",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR1000106"
+   ]
+  },
+  {
+   "title": "Firmware Engineer",
+   "externalPath": "/job/Israel-Tel-Aviv/Firmware-Engineer_JR1000104",
+   "locationsText": "2 Locations",
+   "postedOn": "Posted Yesterday",
+   "bulletFields": [
+    "JR1000104"
+   ]
+  }
+ ],
+ "userAuthenticated": false
+}

@@ -1,0 +1,41 @@
+We are hiring a Growth Analyst to find what makes new customers stay and turn it into better product decisions.
+
+You will sit in the Insights group and work on product questions from the first rough idea to the final readout. You will size opportunities, watch the numbers that matter and raise findings that change the plan.
+
+We expect every analyst to be at ease with AI: using it daily, and knowing it well enough to put together small tools with it and check what it gets wrong.
+
+Three habits matter in every team at Contoso: curiosity about the customer, speed without sloppiness and the honesty to change your mind when the data disagrees. That is how we work.
+
+Our benefits include a yearly learning budget, and we care about growth for the people who work here too.
+
+In this role you'll:
+
+Partner with Product, Marketing and Data Engineering to answer the questions that shape the roadmap.
+
+Build dashboards and reports that track activation, retention and feature use
+
+Design and read A/B tests on onboarding and pricing pages
+
+Query and model data using SQL, Python and dbt across our warehouse
+
+Use AI assistants as an everyday part of the job, from drafting queries to checking an analysis for mistakes
+
+Present clear findings to managers across the company and agree on the next step
+
+Dig into new data sources and find the signals that predict long-term customers
+
+What you'll need:
+
+3+ years of experience as a product, growth or marketing analyst, ideally at a subscription business
+
+A degree in Economics, Statistics, Mathematics or something close
+
+Fluent SQL and daily use of a BI tool (Looker, Metabase, Superset or similar)
+
+Shown ability to build simple tools with AI and to judge where their answers go wrong
+
+Familiarity with sound experiment design and comfort with large, messy event data
+
+The ability to work closely with designers, engineers and product managers, and to explain results plainly in English
+
+Happy to be in the Tel Aviv office at least three days a week

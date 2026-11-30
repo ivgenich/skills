@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "as_of": "2026-01-01",
+  "_doc": "Optional. Companies you applied to before job-scan started. A new job at one of these companies is FLAGGED applied_before, never hidden. Mail events move a status forward only (applied -> viewed -> interviewing -> rejected/offer).",
+  "companies": [
+    {
+      "company": "Pied Piper",
+      "status": "applied"
+    },
+    {
+      "company": "Massive Dynamic",
+      "status": "interviewing"
+    },
+    {
+      "company": "Hooli",
+      "status": "rejected"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LaunchAgent template for running job-scan on your own Mac instead of in the cloud.
+  Replace every __PLACEHOLDER__ (see contrib/macos/README.md), lint with `plutil -lint`, then load it.
+  Placeholders: __LABEL__ __SKILL_DIR__ __CONFIG_DIR__ __STATE_DIR__ __HOUR__ __MINUTE__
+  Weekday: 0 = Sunday ... 6 = Saturday. The five entries below are Monday-Friday; edit them to
+  match your own work week (for example 0-4 for Sunday-Thursday).
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>__LABEL__</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>__SKILL_DIR__/scripts/run.sh</string>
+		<string>run</string>
+	</array>
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>__HOUR__</integer><key>Minute</key><integer>__MINUTE__</integer></dict>
+		<dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>__HOUR__</integer><key>Minute</key><integer>__MINUTE__</integer></dict>
+		<dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>__HOUR__</integer><key>Minute</key><integer>__MINUTE__</integer></dict>
+		<dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>__HOUR__</integer><key>Minute</key><integer>__MINUTE__</integer></dict>
+		<dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>__HOUR__</integer><key>Minute</key><integer>__MINUTE__</integer></dict>
+	</array>
+	<!-- A slot missed while the Mac sleeps fires at the next wake. RunAtLoad is off: set it to
+	     <true/> to also run at login (run.sh skips a day that already has a finished run). -->
+	<key>RunAtLoad</key>
+	<false/>
+	<key>AbandonProcessGroup</key>
+	<true/>
+	<key>ExitTimeOut</key>
+	<integer>60</integer>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>LANG</key>
+		<string>en_US.UTF-8</string>
+		<key>JOBSCAN_CONFIG_DIR</key>
+		<string>__CONFIG_DIR__</string>
+		<key>JOBSCAN_STATE_DIR</key>
+		<string>__STATE_DIR__</string>
+	</dict>
+	<key>StandardOutPath</key>
+	<string>__STATE_DIR__/logs/launchd.out.log</string>
+	<key>StandardErrorPath</key>
+	<string>__STATE_DIR__/logs/launchd.err.log</string>
+</dict>
+</plist>

@@ -1,0 +1,315 @@
+{
+ "offset": 0,
+ "limit": 100,
+ "totalFound": 3,
+ "content": [
+  {
+   "id": "744000000000103",
+   "name": "Principal Storage Engineer ",
+   "uuid": "f7ceff54-f19f-5774-9692-7c157df422dd",
+   "jobAdId": "318bb9ea-6463-5b95-bd4e-63189ff855b6",
+   "defaultJobAd": true,
+   "refNumber": "JB0000101",
+   "company": {
+    "identifier": "MassiveDynamic",
+    "name": "Massive Dynamic"
+   },
+   "releasedDate": "2031-03-12T07:41:18.274Z",
+   "location": {
+    "city": "Herzliya",
+    "country": "il",
+    "address": "7 Example Street, Building C",
+    "postalCode": "0000000",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Herzliya, , Israel"
+   },
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "department": {},
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   },
+   "typeOfEmployment": {
+    "id": "permanent",
+    "label": "Full-time"
+   },
+   "experienceLevel": {
+    "id": "not_applicable",
+    "label": "Not Applicable"
+   },
+   "customField": [
+    {
+     "fieldId": "6f9d2b65e103c8aaf146195e",
+     "fieldLabel": "Recruiting Team",
+     "valueId": "professional",
+     "valueLabel": "Professional"
+    },
+    {
+     "fieldId": "2970f837223839fd1e7972ef",
+     "fieldLabel": "Region",
+     "valueId": "a5ecd8118a890c139fd3ec5d627d23eb",
+     "valueLabel": "EMEA"
+    },
+    {
+     "fieldId": "9a8a026118f896d0e8f612ec",
+     "fieldLabel": "Job Location",
+     "valueId": "LOC-HZ3",
+     "valueLabel": "Herzliya Office (LOC-HZ3)"
+    },
+    {
+     "fieldId": "2af339af00761b1e9887555c",
+     "fieldLabel": "Employee Type",
+     "valueId": "640ed016169c0a9ee0f54eba2737ab34",
+     "valueLabel": "Regular"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "il",
+     "valueLabel": "Israel"
+    },
+    {
+     "fieldId": "2532d18b002387ecc4dba6ad",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "Massive Dynamic"
+    },
+    {
+     "fieldId": "3e144c287cf7fd6d00729e63",
+     "fieldLabel": "Cost Center",
+     "valueId": "CC0510",
+     "valueLabel": "0510 Storage"
+    },
+    {
+     "fieldId": "6f797471d9836d5afa90f803",
+     "fieldLabel": "Work Style",
+     "valueId": "22ebc3e1-5142-5fc8-9455-43d961d6c16d",
+     "valueLabel": "Flexible"
+    }
+   ],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/MassiveDynamic/postings/744000000000103",
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  },
+  {
+   "id": "744000000000102",
+   "name": "Senior Product Manager, Lab Scheduling",
+   "uuid": "5588c665-73b2-5721-8ff9-38cf6c7753e2",
+   "jobAdId": "c6bf1ab9-a580-51d9-9f61-6a6074da4d93",
+   "defaultJobAd": true,
+   "refNumber": "JB0000103",
+   "company": {
+    "identifier": "MassiveDynamic",
+    "name": "Massive Dynamic"
+   },
+   "releasedDate": "2031-03-11T12:09:33.518Z",
+   "location": {
+    "city": "Tel Aviv",
+    "country": "il",
+    "address": "3 Example Avenue",
+    "postalCode": "0000000",
+    "remote": false,
+    "hybrid": false,
+    "fullLocation": "Tel Aviv, , Israel"
+   },
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "department": {
+    "id": "1000301",
+    "label": "Product"
+   },
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   },
+   "typeOfEmployment": {
+    "id": "permanent",
+    "label": "Full-time"
+   },
+   "experienceLevel": {
+    "id": "not_applicable",
+    "label": "Not Applicable"
+   },
+   "customField": [
+    {
+     "fieldId": "6f9d2b65e103c8aaf146195e",
+     "fieldLabel": "Recruiting Team",
+     "valueId": "professional",
+     "valueLabel": "Professional"
+    },
+    {
+     "fieldId": "2970f837223839fd1e7972ef",
+     "fieldLabel": "Region",
+     "valueId": "a5ecd8118a890c139fd3ec5d627d23eb",
+     "valueLabel": "EMEA"
+    },
+    {
+     "fieldId": "9a8a026118f896d0e8f612ec",
+     "fieldLabel": "Job Location",
+     "valueId": "LOC-TA3",
+     "valueLabel": "Tel Aviv Office (LOC-TA3)"
+    },
+    {
+     "fieldId": "2af339af00761b1e9887555c",
+     "fieldLabel": "Employee Type",
+     "valueId": "640ed016169c0a9ee0f54eba2737ab34",
+     "valueLabel": "Regular"
+    },
+    {
+     "fieldId": "954378cad593448ca30427c7",
+     "fieldLabel": "Department",
+     "valueId": "1000301",
+     "valueLabel": "Product"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "il",
+     "valueLabel": "Israel"
+    },
+    {
+     "fieldId": "2532d18b002387ecc4dba6ad",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "Massive Dynamic"
+    },
+    {
+     "fieldId": "3e144c287cf7fd6d00729e63",
+     "fieldLabel": "Cost Center",
+     "valueId": "CC0320",
+     "valueLabel": "0320 Product"
+    },
+    {
+     "fieldId": "6f797471d9836d5afa90f803",
+     "fieldLabel": "Work Style",
+     "valueId": "8ea291ca-5fc2-59fe-99a7-5cc6a64833f2",
+     "valueLabel": "In Office"
+    }
+   ],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/MassiveDynamic/postings/744000000000102",
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  },
+  {
+   "id": "744000000000101",
+   "name": "Staff Program Manager, Compliance",
+   "uuid": "f38ab8fb-ce3c-52b2-937b-e62738b8fcb1",
+   "jobAdId": "29b46008-b3e6-57ad-8911-a32e9d13c224",
+   "defaultJobAd": true,
+   "refNumber": "JB0000102",
+   "company": {
+    "identifier": "MassiveDynamic",
+    "name": "Massive Dynamic"
+   },
+   "releasedDate": "2031-03-10T14:27:06.091Z",
+   "location": {
+    "city": "Tel Aviv-Yafo",
+    "region": "Tel Aviv District",
+    "country": "il",
+    "address": "3 Example Avenue",
+    "remote": false,
+    "hybrid": false,
+    "latitude": "32.0000000",
+    "longitude": "34.0000000",
+    "fullLocation": "Tel Aviv-Yafo, Tel Aviv District, Israel"
+   },
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "department": {
+    "id": "1000302",
+    "label": "Programs"
+   },
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   },
+   "typeOfEmployment": {
+    "id": "permanent",
+    "label": "Full-time"
+   },
+   "experienceLevel": {
+    "id": "not_applicable",
+    "label": "Not Applicable"
+   },
+   "customField": [
+    {
+     "fieldId": "6f9d2b65e103c8aaf146195e",
+     "fieldLabel": "Recruiting Team",
+     "valueId": "professional",
+     "valueLabel": "Professional"
+    },
+    {
+     "fieldId": "2970f837223839fd1e7972ef",
+     "fieldLabel": "Region",
+     "valueId": "a5ecd8118a890c139fd3ec5d627d23eb",
+     "valueLabel": "EMEA"
+    },
+    {
+     "fieldId": "9a8a026118f896d0e8f612ec",
+     "fieldLabel": "Job Location",
+     "valueId": "LOC-TA3",
+     "valueLabel": "Tel Aviv Office (LOC-TA3)"
+    },
+    {
+     "fieldId": "2af339af00761b1e9887555c",
+     "fieldLabel": "Employee Type",
+     "valueId": "640ed016169c0a9ee0f54eba2737ab34",
+     "valueLabel": "Regular"
+    },
+    {
+     "fieldId": "954378cad593448ca30427c7",
+     "fieldLabel": "Department",
+     "valueId": "1000302",
+     "valueLabel": "Programs"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "il",
+     "valueLabel": "Israel"
+    },
+    {
+     "fieldId": "2532d18b002387ecc4dba6ad",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "Massive Dynamic"
+    },
+    {
+     "fieldId": "3e144c287cf7fd6d00729e63",
+     "fieldLabel": "Cost Center",
+     "valueId": "CC0240",
+     "valueLabel": "0240 Programs"
+    },
+    {
+     "fieldId": "6f797471d9836d5afa90f803",
+     "fieldLabel": "Work Style",
+     "valueId": "8ea291ca-5fc2-59fe-99a7-5cc6a64833f2",
+     "valueLabel": "In Office"
+    }
+   ],
+   "visibility": "PUBLIC",
+   "ref": "https://api.smartrecruiters.com/v1/companies/MassiveDynamic/postings/744000000000101",
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  }
+ ]
+}

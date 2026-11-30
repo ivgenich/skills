@@ -1,0 +1,813 @@
+{
+  "version": 1,
+  "_doc": "Patterns are Python regexes matched against textnorm.norm_title() output (lower-case, Hebrew gender slashes folded). Order matters: exclude rules first, then families top to bottom; first match wins. Frontend/mobile-only roles pass only at a lead level.",
+  "company": {
+    "legal_suffixes": [
+      "ltd",
+      "ltd.",
+      "limited",
+      "inc",
+      "inc.",
+      "llc",
+      "l.l.c.",
+      "corp",
+      "corp.",
+      "corporation",
+      "co.",
+      "gmbh",
+      "plc",
+      "s.a.",
+      "b.v.",
+      "ag",
+      "בע\"מ",
+      "בעמ",
+      "בע'מ"
+    ],
+    "trailing_words": [
+      "usa",
+      "(usa)",
+      "us",
+      "america"
+    ],
+    "aliases": {
+      "pied piper inc": "pied piper",
+      "piedpiper": "pied piper",
+      "massive dynamic labs": "massive dynamic",
+      "hooli xyz": "hooli",
+      "hooli.xyz": "hooli",
+      "globex corporation": "globex",
+      "globex labs": "globex",
+      "initech software": "initech",
+      "examplecorp.io": "examplecorp"
+    },
+    "hidden": [
+      "confidential",
+      "company confidential",
+      "stealth",
+      "stealth mode",
+      "stealth startup",
+      "stealth start-up",
+      "undisclosed",
+      "hidden",
+      "anonymous",
+      "private company",
+      "a leading company",
+      "leading company",
+      "leading startup",
+      "our client",
+      "client",
+      "n/a",
+      "na",
+      "unknown"
+    ],
+    "hidden_contains": [
+      "confidential",
+      "stealth"
+    ],
+    "agencies": [
+      "robert half",
+      "teksystems",
+      "insight global",
+      "randstad",
+      "kforce",
+      "experis",
+      "manpower",
+      "manpowergroup"
+    ],
+    "agency_contains": [
+      "recruit",
+      "staffing",
+      "headhunt"
+    ],
+    "no_board": [
+      "jobfinder",
+      "initrode software systems",
+      "prestige worldwide"
+    ]
+  },
+  "title_rewrites": [
+    [
+      "\\(\\s*(?:#|no\\.?|id|req(?:uisition)?\\.?|ref\\.?|job)?\\s*[:#.]?\\s*[a-z]{0,3}-?\\d{3,}[a-z0-9-]*\\s*\\)",
+      " "
+    ],
+    [
+      "\\s*(?:[-|,:]\\s*)?\\b(?:position|req(?:uisition)?|job|ref(?:erence)?|vacancy)\\s*(?:no\\.?|number|id|code|#)?\\s*[:#.]?\\s*[a-z]{0,3}-?\\d{3,}\\b",
+      " "
+    ],
+    [
+      "\\s*(?:[-|,]\\s*)?#\\s?\\d{3,}\\b",
+      " "
+    ],
+    [
+      "\\s*(?:[-|,]\\s*)?(?:משרה\\s*)?(?:מס'|מספר)\\s*(?:משרה)?\\s*[:#.]?\\s*\\d{3,}",
+      " "
+    ],
+    [
+      "\\(\\s*(?:[mfwdx]\\s*/\\s*){1,3}[mfwdx]\\s*\\)",
+      " "
+    ],
+    [
+      "(?<![a-z])[mfw]/[mfw](?:/[dx])?(?![a-z])",
+      " "
+    ],
+    [
+      "\\(\\s*all genders\\s*\\)",
+      " "
+    ],
+    [
+      "\\bleaders\\b",
+      "leads"
+    ],
+    [
+      "\\bleader\\b",
+      "lead"
+    ],
+    [
+      "\\bsnr\\b\\.?",
+      "senior"
+    ],
+    [
+      "\\bsr\\b\\.?",
+      "senior"
+    ],
+    [
+      "\\bjr\\b\\.?",
+      "junior"
+    ],
+    [
+      "\\bfront[\\s-]?end\\b",
+      "frontend"
+    ],
+    [
+      "\\bback[\\s-]?end\\b",
+      "backend"
+    ],
+    [
+      "\\bfull[\\s-]?stack\\b",
+      "full stack"
+    ],
+    [
+      "\\bdev[\\s-]?ops\\b",
+      "devops"
+    ],
+    [
+      "\\b(team|tech)-lead\\b",
+      "\\1 lead"
+    ],
+    [
+      "\\btl\\b",
+      "team lead"
+    ],
+    [
+      "\\br\\s?&\\s?d\\b",
+      "r&d"
+    ],
+    [
+      "\\brnd\\b",
+      "r&d"
+    ],
+    [
+      "ר\"צ",
+      "ראש צוות"
+    ],
+    [
+      "ראש-צוות",
+      "ראש צוות"
+    ],
+    [
+      "טים ליד",
+      "ראש צוות"
+    ],
+    [
+      "פול[\\s-]?סטאק",
+      "full stack"
+    ],
+    [
+      "(?:באק|בק)[\\s-]?אנד",
+      "backend"
+    ],
+    [
+      "פרונט[\\s-]?(?:אנד|נד)",
+      "frontend"
+    ],
+    [
+      "\\s*-\\s+|\\s+-\\s*",
+      " - "
+    ],
+    [
+      "\\(\\s*\\)",
+      " "
+    ]
+  ],
+  "exclude": [
+    {
+      "reason": "product role",
+      "patterns": [
+        "\\bproduct (?:manager|owner|lead|director|marketing|marketer|analyst|designer|operations|specialist|management)\\b",
+        "\\bhead of product\\b",
+        "\\bvp,? (?:of )?product\\b",
+        "\\bcpo\\b",
+        "מנהל מוצר",
+        "מנהלת מוצר",
+        "מנהל מוצרים",
+        "ניהול מוצר"
+      ]
+    },
+    {
+      "reason": "project/program role",
+      "patterns": [
+        "\\b(?:project|program|programme)\\s+(?:manager|lead|director|management|coordinator)\\b",
+        "\\bscrum master\\b",
+        "\\bpmo\\b",
+        "\\bdelivery manager\\b",
+        "\\brelease manager\\b",
+        "מנהל פרויקט",
+        "מנהל פרוייקט",
+        "מנהל תוכנית",
+        "ניהול פרויקט"
+      ]
+    },
+    {
+      "reason": "account/customer role",
+      "patterns": [
+        "\\baccount (?:manager|executive|director|lead)\\b",
+        "\\bkey account\\b",
+        "\\bcustomer success\\b",
+        "\\bcsm\\b",
+        "\\bimplementation (?:engineer|manager|consultant|specialist)\\b",
+        "\\bprofessional services\\b",
+        "\\bfield application\\b",
+        "\\bfae\\b",
+        "\\bonboarding (?:manager|specialist)\\b",
+        "מנהל לקוחות",
+        "מנהל תיק",
+        "הצלחת לקוח"
+      ]
+    },
+    {
+      "reason": "sales role",
+      "patterns": [
+        "\\bsales\\b",
+        "\\bpre-?sales\\b",
+        "\\bbusiness development\\b",
+        "\\bbizdev\\b",
+        "\\bbdr\\b",
+        "\\bsdr\\b",
+        "\\bsolutions? (?:engineer|consultant|architect|specialist)\\b",
+        "\\bpartner(?:ships)? manager\\b",
+        "\\bchannel manager\\b",
+        "\\bcountry manager\\b",
+        "מכירות",
+        "פיתוח עסקי"
+      ]
+    },
+    {
+      "reason": "partnerships, corporate development or policy role",
+      "patterns": [
+        "\\b(?:partner|partners|partnerships?|corporate|alliances?|channel|strategic) development\\b",
+        "\\bcorp ?dev\\b",
+        "\\bpolicy (?:lead|manager|director|head|advisor|adviser|analyst|counsel|specialist|officer|partner)\\b",
+        "\\bhead of (?:\\w+ )?policy\\b",
+        "\\b(?:public|government|regulatory|ai|tech|technology|content|privacy) policy\\b"
+      ]
+    },
+    {
+      "reason": "marketing role",
+      "patterns": [
+        "\\bmarketing\\b",
+        "\\bmarketer\\b",
+        "\\bgrowth (?:manager|lead|marketer|hacker)\\b",
+        "\\bseo\\b",
+        "\\bcontent (?:writer|manager|strategist)\\b",
+        "\\bcommunity manager\\b",
+        "\\bcopywriter\\b",
+        "\\bbrand manager\\b",
+        "שיווק"
+      ]
+    },
+    {
+      "reason": "design role",
+      "patterns": [
+        "\\bdesigner\\b",
+        "\\bux\\b",
+        "\\bui/ux\\b",
+        "\\bux/ui\\b",
+        "\\bproduct design\\b",
+        "\\bgraphic\\b",
+        "\\bdesign (?:team lead|lead|manager|director)\\b",
+        "\\bhead of design\\b",
+        "\\billustrator\\b",
+        "מעצב",
+        "עיצוב"
+      ]
+    },
+    {
+      "reason": "QA-only role",
+      "patterns": [
+        "\\bqa\\b",
+        "\\bquality assurance\\b",
+        "\\bquality engineer\\b",
+        "\\btest(?:ing)? (?:engineer|automation|lead|manager|team lead|developer)\\b",
+        "\\bautomation (?:engineer|developer|team lead|lead)\\b",
+        "\\bsdet\\b",
+        "\\btester\\b",
+        "בודק",
+        "בדיקות",
+        "אוטומציה"
+      ]
+    },
+    {
+      "reason": "hardware role",
+      "patterns": [
+        "\\bhardware\\b",
+        "\\basic\\b",
+        "\\bfpga\\b",
+        "\\bvlsi\\b",
+        "\\brtl\\b",
+        "\\banalog\\b",
+        "\\bpcb\\b",
+        "\\bboard design\\b",
+        "\\bmechanical\\b",
+        "\\belectrical engineer\\b",
+        "\\bphysical design\\b",
+        "\\bdft\\b",
+        "\\bsilicon\\b",
+        "\\bchip\\b",
+        "\\bverification engineer\\b",
+        "\\boptical\\b",
+        "\\brf engineer\\b",
+        "חומרה",
+        "אלקטרוניקה"
+      ]
+    },
+    {
+      "reason": "junior role",
+      "patterns": [
+        "\\bjunior\\b",
+        "\\bentry[- ]level\\b",
+        "\\bgraduate\\b",
+        "\\bnew grad\\b",
+        "\\bgraduates\\b",
+        "ג'וניור",
+        "גוניור",
+        "ג'ונירי",
+        "מתחיל",
+        "ללא ניסיון"
+      ]
+    },
+    {
+      "reason": "intern/student role",
+      "patterns": [
+        "\\bintern\\b",
+        "\\binternship\\b",
+        "\\bstudent\\b",
+        "\\bworking student\\b",
+        "\\bapprentice\\b",
+        "סטודנט",
+        "מתמחה",
+        "התמחות"
+      ]
+    },
+    {
+      "reason": "research scientist role",
+      "patterns": [
+        "\\bresearch scientist\\b",
+        "\\bapplied scientist\\b",
+        "\\bdata scientist\\b",
+        "\\bscientist\\b",
+        "\\bresearcher\\b",
+        "\\bpostdoc\\b",
+        "חוקר",
+        "מדען"
+      ]
+    },
+    {
+      "reason": "non-engineering role",
+      "patterns": [
+        "\\brecruit(?:er|ing|ment)?\\b",
+        "\\btalent acquisition\\b",
+        "\\bhr\\b",
+        "\\bhuman resources\\b",
+        "\\bpeople (?:partner|operations)\\b",
+        "\\bpayroll\\b",
+        "\\baccountant\\b",
+        "\\bbookkeeper\\b",
+        "\\bcontroller\\b",
+        "\\blegal\\b",
+        "\\bcounsel\\b",
+        "\\bparalegal\\b",
+        "\\boffice manager\\b",
+        "\\bexecutive assistant\\b",
+        "\\breceptionist\\b",
+        "\\bcustomer support\\b",
+        "\\btechnical support\\b",
+        "\\bsupport (?:engineer|specialist|analyst|team lead|manager)\\b",
+        "\\bhelp ?desk\\b",
+        "\\btechnical writer\\b",
+        "\\bprocurement\\b",
+        "\\bbuyer\\b",
+        "\\bnurse\\b",
+        "גיוס",
+        "משאבי אנוש",
+        "חשב",
+        "הנהלת חשבונות",
+        "שירות לקוחות",
+        "תמיכה",
+        "מזכיר",
+        "רכש"
+      ]
+    },
+    {
+      "reason": "logistics role",
+      "patterns": [
+        "\\bwarehouse (?:worker|associate|manager|operator|supervisor|coordinator|clerk|team lead|lead|operations)\\b",
+        "\\blogistics (?:manager|coordinator|specialist|associate|team lead|lead|operations|operator)\\b",
+        "\\bforklift\\b",
+        "\\bshipping (?:clerk|coordinator)\\b",
+        "עובד מחסן",
+        "מנהל מחסן",
+        "מחסנאי"
+      ]
+    },
+    {
+      "reason": "IT/service desk role",
+      "patterns": [
+        "\\bservice ?desk\\b",
+        "\\bhelp ?desk\\b",
+        "\\bdesktop support\\b",
+        "\\bend[- ]user (?:support|computing|services)\\b",
+        "\\bit (?:service|services|operations|ops|support|helpdesk|manager|technician|administrator|specialist|team|infrastructure|systems?)\\b",
+        "\\bsysadmin\\b",
+        "תפעול מחשוב",
+        "מחשוב ותקשוב"
+      ]
+    },
+    {
+      "reason": "finance/operations team manager",
+      "patterns": [
+        "\\bchargebacks?\\b",
+        "\\bteam manager\\b.{0,40}\\b(?:disputes?|finance|financial|operations|ops|collections|billing|risk|fraud|compliance|customer|support|service|sales|accounts?|payroll|treasury|kyc|onboarding)\\b",
+        "\\b(?:disputes?|finance|financial|operations|ops|collections|billing|risk|fraud|compliance|customer|support|service|sales|payroll|treasury|kyc)\\b.{0,30}\\bteam manager\\b"
+      ]
+    },
+    {
+      "reason": "customer/technical success, support or solutions role",
+      "patterns": [
+        "\\b(?:customer|technical|client|partner) success\\b",
+        "\\bsuccess (?:manager|engineer|lead|team lead|specialist|architect)\\b",
+        "\\bsupport\\b",
+        "\\bsolutions? (?:engineer|engineering|architect|consultant|specialist|lead|team lead|manager|director|analyst|expert|owner)\\b",
+        "\\bhead of solutions\\b",
+        "הצלחת לקוח",
+        "תמיכה טכנית"
+      ]
+    },
+    {
+      "reason": "non-engineering role",
+      "soft": true,
+      "patterns": [
+        "\\bfinance\\b",
+        "\\bfinancial\\b",
+        "\\banalyst\\b",
+        "\\bcompliance\\b",
+        "\\boperations manager\\b",
+        "\\bsoc\\b",
+        "\\bit (?:manager|support|technician|administrator|specialist)\\b",
+        "\\bsystem administrator\\b",
+        "\\badministrative\\b",
+        "\\bpenetration tester\\b",
+        "\\blogistics\\b",
+        "\\bwarehouse\\b",
+        "כספים",
+        "אדמיניסטר",
+        "לוגיסטיקה"
+      ]
+    }
+  ],
+  "families": [
+    {
+      "family": "ai_lead",
+      "patterns": [
+        "\\b(?:ai|genai|gen ai|ml|machine learning|llm|agentic ai|agentic|applied ai|ai/ml|ml/ai|deep learning|computer vision)\\b.{0,30}\\b(?:team lead|tech lead|lead|manager|head|director|group lead)\\b",
+        "\\bhead of (?:ai|ml|machine learning|genai|data science)\\b",
+        "\\b(?:team lead|tech lead|lead|manager|head|director)\\b.{0,12}\\b(?:ai|genai|ml|llm|machine learning)\\b",
+        "ראש צוות.{0,15}(?:\\bai\\b|\\bml\\b|בינה מלאכותית|llm)",
+        "(?:\\bai\\b|\\bml\\b|בינה מלאכותית|\\bllm\\b).{0,15}ראש צוות",
+        "מוביל.{0,15}(?:\\bai\\b|בינה מלאכותית)"
+      ]
+    },
+    {
+      "family": "em",
+      "patterns": [
+        "\\bengineering manager\\b",
+        "\\bsoftware (?:engineering |development )?manager\\b",
+        "\\br&d (?:group |team |site |department )?(?:manager|director)\\b",
+        "\\br&d lead\\b",
+        "\\bgroup (?:manager|lead)\\b",
+        "\\bdevelopment (?:group )?manager\\b",
+        "\\bdev manager\\b",
+        "\\bhead of (?:engineering|r&d|development|software|platform|backend|frontend|technology|infrastructure)\\b",
+        "\\b(?:vp|vice president)(?: of)? (?:engineering|r&d|software|technology)\\b",
+        "\\bdirector of (?:engineering|software|r&d|development|platform)\\b",
+        "\\b(?:engineering|r&d|software|development|platform) director\\b",
+        "^(?:the )?(?:cto|chief technology officer)(?:\\s*(?:[,&/|(+]|-\\s|and\\b).*)?$",
+        "\\bsite lead\\b",
+        "\\bdepartment manager\\b",
+        "\\bplatform manager\\b",
+        "מנהל פיתוח",
+        "מנהל מו\"פ",
+        "מנהל קבוצת",
+        "מנהל קבוצה",
+        "ראש קבוצת",
+        "ראש קבוצה",
+        "מנהל מחלקת",
+        "ראש מחלקת",
+        "סמנכ\"ל",
+        "מנהל הנדסה",
+        "מנהל תוכנה",
+        "ראש תחום",
+        "מנהל r&d",
+        "ראש מו\"פ",
+        "מנהל טכנולוגי"
+      ]
+    },
+    {
+      "family": "tl",
+      "patterns": [
+        "\\bteam lead\\b",
+        "\\btech(?:nical|nology)? lead\\b",
+        "\\b(?:engineering|development|dev|software|squad|chapter|r&d|backend|frontend|full stack|platform|mobile|web|devops|data|infrastructure|infra|cloud) lead\\b",
+        "\\blead (?:\\w+ ){0,2}(?:engineer|developer|programmer)\\b",
+        "\\bteam manager\\b",
+        "ראש צוות",
+        "מוביל טכנולוגי",
+        "מוביל טכני",
+        "מוביל צוות",
+        "מוביל פיתוח",
+        "מנהל צוות"
+      ]
+    },
+    {
+      "family": "architect",
+      "patterns": [
+        "\\barchitect\\b",
+        "\\bprincipal\\b.{0,25}\\b(?:engineer|developer|architect|programmer)\\b",
+        "\\bstaff (?:\\w+ ){0,2}(?:engineer|developer)\\b",
+        "\\bdistinguished engineer\\b",
+        "\\bengineering fellow\\b",
+        "ארכיטקט"
+      ]
+    },
+    {
+      "family": "senior_ic",
+      "patterns": [
+        "\\b(?:senior|expert|experienced)\\b.{0,40}\\b(?:engineer|developer|programmer|swe|sde|coder)\\b",
+        "\\b(?:engineer|developer|programmer)\\b.{0,25}\\bsenior\\b",
+        "(?:מפתח|מהנדס|מתכנת|מפתחת|מהנדסת|מתכנתת)[^,|]{0,40}בכיר",
+        "בכיר[^,|]{0,30}(?:מפתח|מהנדס|מתכנת)"
+      ]
+    }
+  ],
+  "engineering_signal": [
+    "\\bengineer",
+    "\\bengineering\\b",
+    "\\bdeveloper\\b",
+    "\\bdevelopment\\b",
+    "\\bsoftware\\b",
+    "\\bprogrammer\\b",
+    "\\br&d\\b",
+    "\\bbackend\\b",
+    "\\bfrontend\\b",
+    "\\bfull stack\\b",
+    "\\bdevops\\b",
+    "\\bsre\\b",
+    "\\barchitect\\b",
+    "\\btech\\b",
+    "\\btechnical\\b",
+    "\\btechnology\\b",
+    "\\bplatform\\b",
+    "\\binfrastructure\\b",
+    "\\bcoder\\b",
+    "\\bswe\\b",
+    "\\bsde\\b",
+    "\\bdata\\b",
+    "\\bai\\b",
+    "\\bml\\b",
+    "\\bcloud\\b",
+    "\\bmobile\\b",
+    "\\bios\\b",
+    "\\bandroid\\b",
+    "\\bweb\\b",
+    "\\balgorithm",
+    "\\bembedded\\b",
+    "\\bfirmware\\b",
+    "\\bsecurity\\b",
+    "\\bcyber\\b",
+    "פיתוח",
+    "תוכנה",
+    "מפתח",
+    "מהנדס",
+    "מתכנת",
+    "טכנולוגי",
+    "מו\"פ",
+    "ארכיטקט",
+    "הנדסה",
+    "תשתיות",
+    "סייבר",
+    "דאטה",
+    "בינה מלאכותית",
+    "אלגוריתמ",
+    "full stack",
+    "backend",
+    "frontend"
+  ],
+  "levels": [
+    {
+      "level": "director",
+      "patterns": [
+        "\\bdirector\\b",
+        "\\bvp\\b",
+        "\\bvice president\\b",
+        "\\bhead of\\b",
+        "^(?:the )?(?:cto|chief technology officer)(?:\\s*(?:[,&/|(+]|-\\s|and\\b).*)?$",
+        "סמנכ\"ל",
+        "ראש מחלקת",
+        "מנהל מחלקת"
+      ]
+    },
+    {
+      "level": "manager",
+      "patterns": [
+        "\\bmanager\\b",
+        "\\bgroup lead\\b",
+        "מנהל",
+        "ראש קבוצ",
+        "ראש תחום"
+      ]
+    },
+    {
+      "level": "lead",
+      "patterns": [
+        "\\blead\\b",
+        "\\bteam lead\\b",
+        "ראש צוות",
+        "מוביל"
+      ]
+    },
+    {
+      "level": "principal",
+      "patterns": [
+        "\\bprincipal\\b",
+        "\\bdistinguished\\b",
+        "\\bfellow\\b"
+      ]
+    },
+    {
+      "level": "staff",
+      "patterns": [
+        "\\bstaff\\b"
+      ]
+    },
+    {
+      "level": "senior",
+      "patterns": [
+        "\\bsenior\\b",
+        "\\bexpert\\b",
+        "בכיר"
+      ]
+    },
+    {
+      "level": "junior",
+      "patterns": [
+        "\\bjunior\\b",
+        "ג'וניור",
+        "מתחיל"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "function": "mobile",
+      "patterns": [
+        "\\bmobile\\b",
+        "\\bios\\b",
+        "\\bandroid\\b",
+        "\\breact native\\b",
+        "\\bflutter\\b",
+        "\\bswift\\b",
+        "\\bkotlin\\b",
+        "מובייל",
+        "אנדרואיד"
+      ]
+    },
+    {
+      "function": "frontend",
+      "patterns": [
+        "\\bfrontend\\b",
+        "\\breact\\b(?! native)",
+        "\\bangular\\b",
+        "\\bvue\\b",
+        "\\bui\\b",
+        "\\bclient[- ]side\\b",
+        "frontend",
+        "צד לקוח"
+      ]
+    },
+    {
+      "function": "fullstack",
+      "patterns": [
+        "\\bfull stack\\b",
+        "full stack"
+      ]
+    },
+    {
+      "function": "backend",
+      "patterns": [
+        "\\bbackend\\b",
+        "\\bserver\\b",
+        "\\bserver[- ]side\\b",
+        "\\bapi\\b",
+        "\\bjava\\b",
+        "\\bpython\\b",
+        "\\bnode(?:\\.js|js)?\\b",
+        "\\bgolang\\b",
+        "(?<!\\w)\\.net\\b",
+        "\\bc#",
+        "backend",
+        "צד שרת"
+      ]
+    },
+    {
+      "function": "ai",
+      "patterns": [
+        "\\bai\\b",
+        "\\bml\\b",
+        "\\bmachine learning\\b",
+        "\\bllm\\b",
+        "\\bgenai\\b",
+        "\\bagentic\\b",
+        "\\bnlp\\b",
+        "\\bdeep learning\\b",
+        "\\bcomputer vision\\b",
+        "בינה מלאכותית"
+      ]
+    },
+    {
+      "function": "platform",
+      "patterns": [
+        "\\bplatform\\b",
+        "\\bdevops\\b",
+        "\\bsre\\b",
+        "\\binfrastructure\\b",
+        "\\binfra\\b",
+        "\\bcloud\\b",
+        "\\bkubernetes\\b",
+        "\\breliability\\b",
+        "תשתיות",
+        "דבאופס"
+      ]
+    },
+    {
+      "function": "data",
+      "patterns": [
+        "\\bdata\\b",
+        "\\bbig data\\b",
+        "\\betl\\b",
+        "\\banalytics\\b",
+        "דאטה"
+      ]
+    },
+    {
+      "function": "security",
+      "patterns": [
+        "\\bsecurity\\b",
+        "\\bcyber\\b",
+        "סייבר",
+        "אבטחת מידע"
+      ]
+    },
+    {
+      "function": "embedded",
+      "patterns": [
+        "\\bembedded\\b",
+        "\\bfirmware\\b",
+        "\\blinux kernel\\b",
+        "\\bbsp\\b",
+        "\\bdrivers?\\b",
+        "משובץ",
+        "אמבדד"
+      ]
+    }
+  ],
+  "lead_only_functions": [
+    "frontend",
+    "mobile"
+  ],
+  "lead_levels": [
+    "director",
+    "manager",
+    "lead",
+    "principal",
+    "staff"
+  ]
+}

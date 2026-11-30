@@ -1,0 +1,15 @@
+Fabrikam - Mobile Platform Lead
+
+We build the field-service apps that technicians use on site, on Android and iOS.
+
+Requirements:
+- 6+ years building mobile applications, 2+ years as a tech lead
+- Strong Kotlin and Android SDK experience
+- Experience with Swift and iOS
+- Experience shipping offline-first mobile apps
+- Experience with REST APIs and backend integration
+- Experience with CI/CD for mobile releases
+
+Nice to have:
+- React Native experience
+- Experience with field-service or logistics products

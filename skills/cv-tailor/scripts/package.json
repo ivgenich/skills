@@ -1,0 +1,11 @@
+{
+  "name": "cv-tailor-scripts",
+  "private": true,
+  "description": "Text extraction for cv-tailor's render.mjs (pdfjs-dist needs Node >= 22.13).",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.4.299"
+  }
+}

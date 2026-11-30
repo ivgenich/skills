@@ -1,0 +1,129 @@
+{
+  "version": 2,
+  "_doc": "Sample profile for a fictional candidate (Dana Example). Copy config.example/ to your JOBSCAN_CONFIG_DIR and edit every value. Reference: docs/CONFIG.md.",
+  "name": "Dana Example",
+  "recipient": "dana@example.com",
+  "tz": "America/Chicago",
+  "work_week": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+  ],
+  "schedule_time": "07:30",
+  "ledger_path": "ledger.md",
+  "cv_dir": "cvs",
+  "tracker_url": null,
+  "sources": {
+    "ats": true,
+    "linkedin_alerts": true,
+    "board_email": true,
+    "recruiter_email": true,
+    "status_email": true
+  },
+  "mail": {
+    "exclude_sender_domains": [
+      "example-employer.com",
+      "medium.com"
+    ],
+    "recruiter_terms": [
+      "position",
+      "role",
+      "opportunity",
+      "hiring",
+      "recruiter",
+      "team lead",
+      "engineering manager"
+    ]
+  },
+  "http": {
+    "user_agent": "job-scan/1.0 (reads public job-board APIs; polite, rate-limited)",
+    "host_gap_s": 1.0
+  },
+  "weights": {
+    "role": {
+      "TL": 40,
+      "EM": 40,
+      "AI": 40,
+      "ARCH": 30,
+      "IC": 20,
+      "OTHER": 0
+    },
+    "stack": 25,
+    "level": {
+      "director": 15,
+      "manager": 15,
+      "lead": 15,
+      "principal": 12,
+      "staff": 12,
+      "senior": 8
+    },
+    "domain": 10,
+    "blocker": 15
+  },
+  "family_role": {
+    "tl": "TL",
+    "em": "EM",
+    "ai_lead": "AI",
+    "architect": "ARCH",
+    "senior_ic": "IC",
+    "unknown": "OTHER",
+    "excluded": "OTHER"
+  },
+  "thresholds": {
+    "strong": 75,
+    "look": 60,
+    "stretch": 45
+  },
+  "caps": {
+    "no_jd": 74,
+    "hard_gate": 59,
+    "unverified": 74
+  },
+  "capability_bans": [
+    "Elixir",
+    "Erlang",
+    "Haskell",
+    "Clojure",
+    "Unity",
+    "Unreal Engine",
+    "SAP",
+    "ABAP",
+    "Apex",
+    "embedded C",
+    "firmware",
+    "RTOS",
+    "FPGA",
+    "Verilog",
+    "Cassandra",
+    "Neo4j",
+    "Hadoop",
+    "HBase"
+  ],
+  "limits": {
+    "labels": 40,
+    "backlog_labels": 30,
+    "verify": 10,
+    "digest_lines": 25,
+    "strong": 8,
+    "look": 5,
+    "jd_excerpt": 1500,
+    "doc_bytes": 200000,
+    "requirements_per_job": 30,
+    "description_chars": 20000,
+    "min_quote_chars": 12,
+    "sent_change_lines": 4,
+    "sent_recent_lines": 6
+  },
+  "lifecycle": {
+    "ats_miss_close": 2,
+    "archive_days": 30,
+    "baseline_days": 14,
+    "run_ttl_min": 45,
+    "since_overlap_days": 1,
+    "apps_backfill_days": 90,
+    "apps_backfill_runs": 2,
+    "alert_max_age_days": 21
+  }
+}

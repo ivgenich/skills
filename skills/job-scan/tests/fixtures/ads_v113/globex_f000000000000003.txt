@@ -1,0 +1,46 @@
+Hello from Globex
+
+Globex builds the route planning engine behind thousands of delivery vans, buses and field crews. Dispatchers plan the day on our maps and drivers follow it on our apps, so a slow query is a late parcel somewhere.
+
+12 years since our first release, the company is still small enough that every engineer knows the people who use the product. We are about 300 people in Austin, Lisbon and Tel Aviv.
+
+Globex offers a hybrid work model with core hours from eleven to three and plenty of room to experiment.
+
+If you don't meet 100% of the points below, apply anyway. Nobody's perfect, and we would rather talk to you than to a checklist.
+
+Requirements:
+
+The role:
+
+We are hiring a Backend Team Lead for the optimisation team, the engineers who turn a long list of stops, time windows and vehicle limits into a plan that a tired driver can actually follow. You will keep the planner fast, correct and affordable to run while the number of customers, vehicles and stops keeps growing every month.
+
+As a manager who still writes code, you will decide the technical direction of the team, own its roadmap and its delivery, and help each engineer on it grow into the next step of their career. You will work closely with product managers, the mobile team, our data scientists and the site reliability engineers who keep the planner running.
+
+The day-to-day:
+
+- Make the key design calls for the planning services and keep them fast, correct and observable.
+- Own the team roadmap and balance customer requests, reliability work and longer bets.
+- Stay in the code through reviews, pairing and the occasional hard production bug.
+- Translate what dispatchers need into plans the team can deliver in small steps.
+- Hire, coach and grow backend engineers and keep a culture of ownership.
+
+Ideally, we're looking for:
+
+- 7+ years building backend services, with 3+ of them managing engineers as their direct manager.
+- Proven experience running high-traffic services in production with clear service level objectives.
+- Strong hands-on skills in one of Kotlin, Go, Python or Java, and experience with a major cloud provider and CI/CD.
+- Solid understanding of algorithms on graphs, caching, queues and relational databases such as PostgreSQL.
+- B.Sc. in Computer Science, Software Engineering or Mathematics, or matching hands-on experience.
+
+These would also be nice:
+
+- Experience with vehicle routing, operations research or constraint solvers (a strong advantage).
+- Experience with geospatial data, map tiles or GPS tracking.
+- Experience with Kafka or other event streaming platforms.
+
+The perks:
+
+- Hybrid work with flexible core hours
+- Private health and dental insurance for the whole family
+- A yearly learning budget for books, courses and conferences
+- Two extra days off around the new year

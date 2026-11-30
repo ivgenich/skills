@@ -1,0 +1,40 @@
+{
+ "jobPostingInfo": {
+  "id": "0a78d993d88c9f1e48e4d8bcf1299571",
+  "title": "Spare Parts Planning Lead",
+  "jobDescription": "<h3>Job Title</h3>Spare Parts Planning Lead<p style=\"text-align:inherit\"></p><h3>Job Description</h3><p>At Tyrell, the service team keeps a fleet of lab robots running at customer sites. As Spare Parts Planning Lead you will run the monthly parts plan and work with warehouses in Belgium and Israel.</p><p><b>Your role:</b></p><ul><li>Lead a team of five planners</li><li>Own stock targets &amp; monthly reviews</li><li>Cut stock-outs together with the field engineers</li></ul><p><b>You're the right fit if:</b></p><ul><li>8+ years in service logistics or planning</li><li>Experience leading planners in more than one country</li></ul><p>Tyrell is an equal opportunity employer.</p>",
+  "location": "Antwerp",
+  "additionalLocations": [
+   "Haifa"
+  ],
+  "postedOn": "Posted 6 Days Ago",
+  "startDate": "2031-03-06",
+  "timeType": "Full time",
+  "jobReqId": "200214",
+  "jobPostingId": "Spare-Parts-Planning-Lead_200214-2",
+  "jobPostingSiteId": "careers",
+  "country": {
+   "descriptor": "Belgium",
+   "id": "c97cbb6a8bf84dc808a0598d7dcab90d"
+  },
+  "canApply": true,
+  "posted": true,
+  "includeResumeParsing": true,
+  "jobRequisitionLocation": {
+   "descriptor": "Antwerp - Service Hub",
+   "country": {
+    "descriptor": "Belgium",
+    "id": "c97cbb6a8bf84dc808a0598d7dcab90d",
+    "alpha2Code": "BE"
+   }
+  },
+  "externalUrl": "https://tyrell.wd3.myworkdayjobs.com/careers/job/Antwerp/Spare-Parts-Planning-Lead_200214-2",
+  "questionnaireId": "3d49c39abd426e6bcfebf8353b0539b1"
+ },
+ "hiringOrganization": {
+  "name": "BE01 Tyrell Benelux",
+  "url": ""
+ },
+ "similarJobs": [],
+ "userAuthenticated": false
+}

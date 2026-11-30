@@ -1,0 +1,86 @@
+{
+ "apiVersion": "1",
+ "jobs": [
+  {
+   "id": "f1baca1e-5f3a-5e7e-a5ee-9067ce57a6e8",
+   "title": "Senior Backend Engineer",
+   "department": "Engineering",
+   "team": "Engineering",
+   "employmentType": "FullTime",
+   "location": "TLV",
+   "secondaryLocations": [],
+   "publishedAt": "2031-02-17T09:12:30.415+00:00",
+   "isListed": true,
+   "isRemote": null,
+   "workplaceType": null,
+   "address": {
+    "postalAddress": {
+     "addressRegion": "Israel",
+     "addressCountry": "Israel",
+     "addressLocality": "Tel Aviv"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/umbrella/f1baca1e-5f3a-5e7e-a5ee-9067ce57a6e8",
+   "applyUrl": "https://jobs.ashbyhq.com/umbrella/f1baca1e-5f3a-5e7e-a5ee-9067ce57a6e8/application",
+   "descriptionHtml": "<p style=\"min-height:1.5em\">We’re hiring a senior backend engineer for the Umbrella pricing team in TLV.</p><p style=\"min-height:1.5em\">You will build the services that price a renters policy in under a second &amp; explain why.</p><ul><li><p style=\"min-height:1.5em\">5+ years with Kotlin or Go</p></li><li><p style=\"min-height:1.5em\">Experience with rules engines or pricing systems</p></li></ul>",
+   "descriptionPlain": "We’re hiring a senior backend engineer for the Umbrella pricing team in TLV.\n\nYou will build the services that price a renters policy in under a second & explain why.\n\n5+ years with Kotlin or Go\nExperience with rules engines or pricing systems"
+  },
+  {
+   "id": "7e5226d2-2fee-568e-b068-03c9fade92e9",
+   "title": "Senior Product Manager, Claims Journey",
+   "department": "Product",
+   "team": "Product",
+   "employmentType": "FullTime",
+   "location": "TLV",
+   "secondaryLocations": [
+    {
+     "location": "Herzliya",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Israel",
+       "addressLocality": "Herzliya"
+      }
+     }
+    }
+   ],
+   "publishedAt": "2031-03-05T13:48:02.207+00:00",
+   "isListed": true,
+   "isRemote": null,
+   "workplaceType": null,
+   "address": {
+    "postalAddress": {
+     "addressRegion": "Israel",
+     "addressCountry": "Israel",
+     "addressLocality": "Tel Aviv"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/umbrella/7e5226d2-2fee-568e-b068-03c9fade92e9",
+   "applyUrl": "https://jobs.ashbyhq.com/umbrella/7e5226d2-2fee-568e-b068-03c9fade92e9/application",
+   "descriptionHtml": "<p style=\"min-height:1.5em\">We’re hiring a product manager who likes interviews with customers and clear metrics.</p><p style=\"min-height:1.5em\">You will own what happens between a burst pipe and a paid claim.</p>",
+   "descriptionPlain": "We’re hiring a product manager who likes interviews with customers and clear metrics.\n\nYou will own what happens between a burst pipe and a paid claim."
+  },
+  {
+   "id": "235cb2a2-7afe-57bc-a4b5-af9df9f4f68f",
+   "title": "Claims Adjuster",
+   "department": "Customer Care ",
+   "team": "Customer Care - Renters",
+   "employmentType": "FullTime",
+   "location": "Remote",
+   "secondaryLocations": [],
+   "publishedAt": "2031-03-10T16:05:44.930+00:00",
+   "isListed": true,
+   "isRemote": true,
+   "workplaceType": "Remote",
+   "address": {
+    "postalAddress": {
+     "addressCountry": "United States",
+     "addressLocality": "Remote"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/umbrella/235cb2a2-7afe-57bc-a4b5-af9df9f4f68f",
+   "applyUrl": "https://jobs.ashbyhq.com/umbrella/235cb2a2-7afe-57bc-a4b5-af9df9f4f68f/application",
+   "descriptionHtml": "<h2><strong>What the job is</strong></h2><p style=\"min-height:1.5em\">Guide policyholders through a claim by phone and chat.</p><h2><strong>What you bring</strong></h2><ul><li>2+ years in claims handling or support</li></ul>",
+   "descriptionPlain": "WHAT THE JOB IS\n\nGuide policyholders through a claim by phone and chat.\n\nWHAT YOU BRING\n\n2+ years in claims handling or support"
+  }
+ ]
+}

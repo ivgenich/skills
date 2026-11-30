@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "_doc": "The rest of the Israel preset, next to its locations.json. Merge it into your config: `profile` keys replace the same keys of profile.json, `profile_mail` keys replace the same keys of profile.json `mail`, `titles_company_replace` lists replace the same titles.json company lists, and `titles_company_append` lists are added to the end of them.",
+  "profile": {
+    "tz": "Asia/Jerusalem",
+    "work_week": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu"
+    ]
+  },
+  "profile_mail": {
+    "recruiter_terms": [
+      "position",
+      "role",
+      "opportunity",
+      "hiring",
+      "recruiter",
+      "משרה",
+      "משרות",
+      "גיוס",
+      "קורות חיים"
+    ]
+  },
+  "titles_company_replace": {
+    "trailing_words": [
+      "israel",
+      "ישראל",
+      "(israel)"
+    ]
+  },
+  "titles_company_append": {
+    "hidden": [
+      "חברה חסויה",
+      "לקוח חסוי",
+      "חסוי",
+      "חברה מובילה"
+    ],
+    "hidden_contains": [
+      "חסוי"
+    ],
+    "agencies": [
+      "ethosia",
+      "sqlink",
+      "nisha",
+      "אתוסיה"
+    ],
+    "agency_contains": [
+      "השמה"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+ "jobPostingInfo": {
+  "id": "e3ff77914f021b0cfeeb2a481202e5ae",
+  "title": "Test Automation Engineer, Card Issuing",
+  "jobDescription": "<p>The Hooli Card Issuing quality team is looking for an automation engineer who enjoys breaking things before customers can. You will test the services that create virtual and physical cards, authorise every purchase and settle with the card networks at night, and you will build the tools that let each developer on the team check their own changes.</p><p>We work in squads of four to six people. Each squad owns a service from the first design document to production, including its tests, its dashboards and its pager. We release many times a day, so every test suite has to be quick, stable and readable.</p><p><b>What you will be doing:</b></p><ul><li><p>Plan tests for new card features together with developers and product managers.</p></li><li><p>Write and maintain automated API, contract and end-to-end tests.</p></li><li><p>Build test tools: network simulators, fake issuers and data generators.</p></li><li><p>Chase failures in CI and production down to the root cause.</p></li><li><p>Track quality numbers and share them in a form the whole squad can act on.</p></li></ul><p><b>What you bring:</b></p><ul><li><p>B.Sc. in Computer Science, Software Engineering or equivalent experience.</p></li><li><p>4+ years automating tests for backend services.</p></li><li><p>Strong test automation skills in Python</p></li><li><p>Experience with REST APIs, event queues and SQL databases.</p></li><li><p>Clear written English; Hebrew is an advantage.</p></li></ul><p><b>Extra points for:</b></p><ul><li><p>Experience testing card, banking or other regulated systems.</p></li><li><p>Property-based or load testing in a real project.</p></li><li><p>Having taught others how to write good tests.</p></li></ul><p>Hooli offers competitive pay &amp; benefits, a yearly learning budget and flexible hours. Hooli hires on skills alone, whatever your background, beliefs or identity, and adapts interviews for anyone who asks.</p><p>JR1000108</p>",
+  "location": "Israel, Haifa",
+  "additionalLocations": [
+   "Israel, Tel Aviv"
+  ],
+  "postedOn": "Posted Today",
+  "startDate": "2031-03-12",
+  "timeType": "Full time",
+  "jobReqId": "JR1000108",
+  "jobPostingId": "Test-Automation-Engineer--Card-Issuing_JR1000108",
+  "jobPostingSiteId": "HooliCareers",
+  "country": {
+   "descriptor": "Israel",
+   "id": "54cc5f4afa7c4ddb7a39fed63bdb58ed"
+  },
+  "canApply": true,
+  "posted": true,
+  "includeResumeParsing": true,
+  "jobRequisitionLocation": {
+   "descriptor": "Israel, Haifa",
+   "country": {
+    "descriptor": "Israel",
+    "id": "54cc5f4afa7c4ddb7a39fed63bdb58ed",
+    "alpha2Code": "IL"
+   }
+  },
+  "externalUrl": "https://hooli.wd5.myworkdayjobs.com/HooliCareers/job/Israel-Haifa/Test-Automation-Engineer--Card-Issuing_JR1000108",
+  "questionnaireId": "ac1b7f1b13271c09ae756fecdf888ab5"
+ },
+ "hiringOrganization": {
+  "name": "IL01 Hooli Israel Ltd.",
+  "url": ""
+ },
+ "similarJobs": [],
+ "userAuthenticated": false
+}

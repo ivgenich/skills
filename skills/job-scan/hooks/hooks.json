@@ -1,0 +1,41 @@
+{
+  "description": "job-scan run guard, plugin-wide: a no-op unless a job-scan run is live, and then it acts only for the session that run already holds (so a resumed run session stays fenced). A POSIX sh pre-check starts python only when the job-scan state directory (JOBSCAN_STATE_DIR, else XDG_STATE_HOME/job-scan, else ~/.local/state/job-scan, as jsconf.state_dir resolves it; a JOBSCAN_STATE_DIR holding '..', which jsconf collapses lexically but the shell resolves through symlinks, always starts python) holds run.flag or fence.json, and exits 0 when guard.py or python3 is missing. The skill's own frontmatter hooks remain the fail-closed guard.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "G=\"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\"; [ -f \"$G\" ] || exit 0; command -v python3 >/dev/null 2>&1 || exit 0; if [ -n \"${JOBSCAN_STATE_DIR:-}\" ]; then S=\"$JOBSCAN_STATE_DIR\"; case \"$S\" in \"~\"|\"~/\"*) if [ -n \"${HOME:-}\" ]; then S=\"$HOME${S#\"~\"}\"; else S=\"\"; fi;; \"~\"*) S=\"\";; esac; case \"$S\" in *..*) S=\"\";; esac; elif [ -n \"${XDG_STATE_HOME:-}\" ]; then S=\"$XDG_STATE_HOME/job-scan\"; elif [ -n \"${HOME:-}\" ]; then S=\"$HOME/.local/state/job-scan\"; else S=\"\"; fi; if [ -z \"$S\" ] || [ -e \"$S/run.flag\" ] || [ -e \"$S/fence.json\" ]; then exec python3 \"$G\" --plugin-hook; fi; exit 0",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "G=\"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\"; [ -f \"$G\" ] || exit 0; command -v python3 >/dev/null 2>&1 || exit 0; if [ -n \"${JOBSCAN_STATE_DIR:-}\" ]; then S=\"$JOBSCAN_STATE_DIR\"; case \"$S\" in \"~\"|\"~/\"*) if [ -n \"${HOME:-}\" ]; then S=\"$HOME${S#\"~\"}\"; else S=\"\"; fi;; \"~\"*) S=\"\";; esac; case \"$S\" in *..*) S=\"\";; esac; elif [ -n \"${XDG_STATE_HOME:-}\" ]; then S=\"$XDG_STATE_HOME/job-scan\"; elif [ -n \"${HOME:-}\" ]; then S=\"$HOME/.local/state/job-scan\"; else S=\"\"; fi; if [ -z \"$S\" ] || [ -e \"$S/run.flag\" ] || [ -e \"$S/fence.json\" ]; then exec python3 \"$G\" --plugin-hook; fi; exit 0",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "G=\"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\"; [ -f \"$G\" ] || exit 0; command -v python3 >/dev/null 2>&1 || exit 0; if [ -n \"${JOBSCAN_STATE_DIR:-}\" ]; then S=\"$JOBSCAN_STATE_DIR\"; case \"$S\" in \"~\"|\"~/\"*) if [ -n \"${HOME:-}\" ]; then S=\"$HOME${S#\"~\"}\"; else S=\"\"; fi;; \"~\"*) S=\"\";; esac; case \"$S\" in *..*) S=\"\";; esac; elif [ -n \"${XDG_STATE_HOME:-}\" ]; then S=\"$XDG_STATE_HOME/job-scan\"; elif [ -n \"${HOME:-}\" ]; then S=\"$HOME/.local/state/job-scan\"; else S=\"\"; fi; if [ -z \"$S\" ] || [ -e \"$S/run.flag\" ] || [ -e \"$S/fence.json\" ]; then exec python3 \"$G\" --plugin-hook; fi; exit 0",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

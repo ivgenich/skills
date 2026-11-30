@@ -1,0 +1,31 @@
+Description:
+Umbrella sells home and renters insurance online in six countries, and our support engineers keep the claims and policy systems running for every customer who needs help at a bad moment.
+
+We like direct feedback, quick decisions, careful execution and simple fixes. Good work is noticed here and people move between teams often.
+
+Read more on our engineering blog at www.umbrella.example . Follow: Blog , Mastodon , LinkedIn
+
+The Support Engineering Team Lead keeps the production systems that agents and customers depend on healthy and fast. The role mixes classic first response (a support desk that watches dashboards and answers escalations) with engineering work that removes the reasons for those escalations.
+
+Key Responsibilities
+
+- Team Leadership: Leads a support engineering team that covers two time zones and owns first response, escalation and follow-up.
+- Monitoring and Dashboards: Builds alerts and dashboards (e.g., Prometheus, Grafana, Lumenwatch) around the signals that matter to customers.
+- Automation: Automates repeated checks and manual fixes so that fewer issues need a person at all.
+- Incident Handling and Reviews: Leads serious incidents, keeps stakeholders informed and runs reviews so that the same problem does not return.
+- Coaching: Coaches and develops support engineers and builds a team that takes pride in its standards.
+- Working with Others: Works with product engineering and IT so that support needs are part of every plan.
+
+Key Differences in Focus
+
+- Desk Focus: Mostly watching, triaging and answering, keeping customers informed and closing tickets.
+- Engineering Focus: Mostly removing causes, paying down operational debt and automating checks.
+- The Shift: Today's leads turn a reactive desk into a team that prevents issues.
+
+Requirements:
+- Experience: 4+ years leading support, operations or reliability engineers.
+- Technical Skills: Hands-on with a public cloud (AWS, Azure or GCP), Linux, SQL and scripting (Python or Bash).
+- Tools: Experience with monitoring platforms (Lumenwatch) and ticketing or CI tools (e.g., Jira, Jenkins).
+- Soft Skills: Clear writing, steady leadership and calm under pressure.
+
+Candidate Privacy Notice - https://www.umbrella.example/candidate-privacy

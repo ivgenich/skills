@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "_doc": "Israel preset: a worked example of a search region outside the United States, for a search from Tel Aviv. Copy this file over your config's locations.json, then merge additions.json (next to it) into profile.json and titles.json as its _doc says. core is Tel Aviv-Yafo and the cities around it, edge the larger centers within a longer commute, out the rest of the country. Edit the tiers to your own commute. Aliases match case-folded with word boundaries (niqqud stripped); a Hebrew alias also matches behind a one- or two-letter prefix such as ב or מ. A named city beats a district ('Netanya, Center District' is edge, not the district), and among cities the best tier wins: core > edge > out. A bare 'Israel' is unknown (kept, flagged).",
+  "region": {
+    "name": "Israel",
+    "countries": [
+      "IL",
+      "ISR",
+      "Israel"
+    ],
+    "markers": [
+      "israel",
+      "ישראל",
+      "isr"
+    ],
+    "patterns": [
+      "\\b(?:center|central|haifa|jerusalem|northern|southern|tel aviv) district\\b",
+      "[\\u0590-\\u05ff]"
+    ],
+    "state_codes": [],
+    "board_mail_domains": [
+      "alljobs.co.il",
+      "drushim.co.il",
+      "jobmaster.co.il",
+      "secrettelaviv.com"
+    ]
+  },
+  "core": [
+    {
+      "city": "Tel Aviv",
+      "aliases": [
+        "tel aviv",
+        "tel-aviv",
+        "tel aviv-yafo",
+        "tel aviv yafo",
+        "tlv",
+        "jaffa",
+        "yafo",
+        "תל אביב",
+        "תל-אביב",
+        "תל אביב-יפו",
+        "ת\"א",
+        "יפו"
+      ]
+    },
+    {
+      "city": "Tel Aviv District",
+      "aliases": [
+        "tel aviv district",
+        "greater tel aviv",
+        "מחוז תל אביב"
+      ],
+      "region": true
+    },
+    {
+      "city": "Gush Dan",
+      "aliases": [
+        "gush dan",
+        "גוש דן"
+      ],
+      "region": true
+    },
+    {
+      "city": "Ramat Gan",
+      "aliases": [
+        "ramat gan",
+        "ramat-gan",
+        "רמת גן"
+      ]
+    },
+    {
+      "city": "Givatayim",
+      "aliases": [
+        "givatayim",
+        "givataim",
+        "גבעתיים"
+      ]
+    },
+    {
+      "city": "Bnei Brak",
+      "aliases": [
+        "bnei brak",
+        "bnei-brak",
+        "בני ברק"
+      ]
+    },
+    {
+      "city": "Herzliya",
+      "aliases": [
+        "herzliya",
+        "herzelia",
+        "herzliya pituach",
+        "הרצליה"
+      ]
+    },
+    {
+      "city": "Holon",
+      "aliases": [
+        "holon",
+        "חולון"
+      ]
+    },
+    {
+      "city": "Bat Yam",
+      "aliases": [
+        "bat yam",
+        "bat-yam",
+        "בת ים"
+      ]
+    }
+  ],
+  "edge": [
+    {
+      "city": "Center District",
+      "aliases": [
+        "center district",
+        "central district",
+        "מחוז המרכז"
+      ],
+      "region": true
+    },
+    {
+      "city": "Petah Tikva",
+      "aliases": [
+        "petah tikva",
+        "petach tikva",
+        "petah tiqva",
+        "petah-tikva",
+        "פתח תקווה",
+        "פתח תקוה"
+      ]
+    },
+    {
+      "city": "Rishon LeZion",
+      "aliases": [
+        "rishon lezion",
+        "rishon le zion",
+        "rishon le-zion",
+        "ראשון לציון"
+      ]
+    },
+    {
+      "city": "Ra'anana",
+      "aliases": [
+        "ra'anana",
+        "raanana",
+        "רעננה"
+      ]
+    },
+    {
+      "city": "Kfar Saba",
+      "aliases": [
+        "kfar saba",
+        "kfar-saba",
+        "כפר סבא"
+      ]
+    },
+    {
+      "city": "Netanya",
+      "aliases": [
+        "netanya",
+        "natanya",
+        "נתניה"
+      ]
+    },
+    {
+      "city": "Rehovot",
+      "aliases": [
+        "rehovot",
+        "rechovot",
+        "רחובות"
+      ]
+    },
+    {
+      "city": "Modi'in",
+      "aliases": [
+        "modi'in",
+        "modiin",
+        "מודיעין"
+      ]
+    },
+    {
+      "city": "Haifa",
+      "aliases": [
+        "haifa",
+        "חיפה"
+      ]
+    },
+    {
+      "city": "Jerusalem",
+      "aliases": [
+        "jerusalem",
+        "ירושלים"
+      ]
+    }
+  ],
+  "out": [
+    {
+      "city": "Be'er Sheva",
+      "aliases": [
+        "be'er sheva",
+        "beer sheva",
+        "beersheba",
+        "באר שבע"
+      ]
+    },
+    {
+      "city": "Ashdod",
+      "aliases": [
+        "ashdod",
+        "אשדוד"
+      ]
+    },
+    {
+      "city": "Eilat",
+      "aliases": [
+        "eilat",
+        "אילת"
+      ]
+    },
+    {
+      "city": "Tiberias",
+      "aliases": [
+        "tiberias",
+        "טבריה"
+      ]
+    },
+    {
+      "city": "Northern District",
+      "aliases": [
+        "northern district",
+        "מחוז הצפון"
+      ],
+      "region": true
+    },
+    {
+      "city": "Southern District",
+      "aliases": [
+        "southern district",
+        "מחוז הדרום"
+      ],
+      "region": true
+    }
+  ],
+  "remote_markers": [
+    "remote",
+    "work from home",
+    "wfh",
+    "anywhere",
+    "מרחוק",
+    "מהבית"
+  ],
+  "hybrid_markers": [
+    "hybrid",
+    "היברידי"
+  ],
+  "onsite_markers": [
+    "on-site",
+    "onsite",
+    "on site",
+    "in office",
+    "in-office",
+    "מהמשרד"
+  ],
+  "abroad_markers": [
+    "united states",
+    "usa",
+    "us",
+    "canada",
+    "mexico",
+    "brazil",
+    "argentina",
+    "united kingdom",
+    "uk",
+    "ireland",
+    "france",
+    "germany",
+    "netherlands",
+    "belgium",
+    "spain",
+    "portugal",
+    "italy",
+    "switzerland",
+    "austria",
+    "sweden",
+    "norway",
+    "denmark",
+    "finland",
+    "poland",
+    "czechia",
+    "romania",
+    "bulgaria",
+    "greece",
+    "cyprus",
+    "ukraine",
+    "india",
+    "singapore",
+    "japan",
+    "china",
+    "korea",
+    "australia",
+    "uae",
+    "emea",
+    "apac",
+    "americas",
+    "europe",
+    "north america",
+    "new york",
+    "nyc",
+    "san francisco",
+    "bay area",
+    "seattle",
+    "boston",
+    "austin",
+    "chicago",
+    "denver",
+    "los angeles",
+    "miami",
+    "atlanta",
+    "toronto",
+    "vancouver",
+    "london",
+    "dublin",
+    "paris",
+    "berlin",
+    "munich",
+    "amsterdam",
+    "madrid",
+    "barcelona",
+    "lisbon",
+    "zurich",
+    "stockholm",
+    "warsaw",
+    "krakow",
+    "prague",
+    "bucharest",
+    "kyiv",
+    "bangalore",
+    "bengaluru",
+    "hyderabad",
+    "pune",
+    "sydney",
+    "tokyo",
+    "dubai"
+  ],
+  "abroad_state_codes": [
+    "AL",
+    "AK",
+    "AZ",
+    "AR",
+    "CA",
+    "CO",
+    "CT",
+    "DE",
+    "FL",
+    "GA",
+    "HI",
+    "ID",
+    "IN",
+    "IA",
+    "KS",
+    "KY",
+    "LA",
+    "ME",
+    "MD",
+    "MA",
+    "MI",
+    "MN",
+    "MS",
+    "MO",
+    "MT",
+    "NE",
+    "NV",
+    "NH",
+    "NJ",
+    "NM",
+    "NY",
+    "NC",
+    "ND",
+    "OH",
+    "OK",
+    "OR",
+    "PA",
+    "RI",
+    "SC",
+    "SD",
+    "TN",
+    "TX",
+    "UT",
+    "VT",
+    "VA",
+    "WA",
+    "WV",
+    "WI",
+    "WY",
+    "DC"
+  ]
+}

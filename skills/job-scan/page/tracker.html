@@ -1,0 +1,813 @@
+<title>Job Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=IBM+Plex+Mono:wght@400;500;600&family=Rubik:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column of job tickets on green-bar ledger paper. Sticky view tabs; each row
+   opens with its fit score stamped like a ledger figure, then title, place, Match/Gap, actions. */
+:root {
+  --paper: #f2f5f0;
+  --band: #e6eee4;
+  --ink: #17231e;
+  --muted: #55655d;
+  --rule: #c5d2c7;
+  --accent: #1d6a4f;
+  --on-accent: #ffffff;
+  --look: #875708;
+  --stretch: #58636d;
+  --warn-bg: #fbebd0;
+  --warn-ink: #6c3a00;
+  --bad: #a1271e;
+  --field: #fbfcfa;
+  --font-display: "Frank Ruhl Libre", "Times New Roman", Georgia, serif;
+  --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1613; --band: #141f1a; --ink: #e1eae4; --muted: #96a79e; --rule: #2a3a32;
+    --accent: #62c39c; --on-accent: #07130e; --look: #e3b862; --stretch: #a4afb8;
+    --warn-bg: #3a2a10; --warn-ink: #f3c886; --bad: #ff8f84; --field: #16211c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1613; --band: #141f1a; --ink: #e1eae4; --muted: #96a79e; --rule: #2a3a32;
+  --accent: #62c39c; --on-accent: #07130e; --look: #e3b862; --stretch: #a4afb8;
+  --warn-bg: #3a2a10; --warn-ink: #f3c886; --bad: #ff8f84; --field: #16211c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; padding-inline: 16px; background: var(--paper); color: var(--ink);
+  font: 15px/1.5 var(--font-body); -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 860px; margin-inline: auto; padding-block: 20px 72px; display: grid; gap: 14px; }
+h1 {
+  font: 700 2rem/1.1 var(--font-display); letter-spacing: -0.01em; margin: 0; text-wrap: balance;
+}
+.meta { margin: 0; color: var(--muted); font-size: .9rem; }
+.meta .num { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
+.health { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--rule);
+  border-radius: 999px; padding: 1px 9px; font-size: .75rem; line-height: 1.6; color: var(--muted);
+  max-width: 100%; overflow-wrap: anywhere;
+}
+.chip .n { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.chip.ok::before, .chip.bad::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+.chip.bad { color: var(--bad); border-color: currentColor; }
+.chip.bad::before { background: var(--bad); }
+.chip.applied { color: var(--accent); border-color: currentColor; }
+.chip.warn { color: var(--warn-ink); background: var(--warn-bg); border-color: transparent; }
+.chip.fresh { color: var(--accent); border-color: currentColor; font-weight: 600; }
+/* Application status, from mail or from the user's own button: one look per stage. */
+.chip.st { font-weight: 600; letter-spacing: .02em; }
+.chip.st-applied { color: var(--ink); }
+.chip.st-viewed { color: var(--accent); border-color: currentColor; }
+.chip.st-interviewing { color: var(--warn-ink); background: var(--warn-bg); border-color: transparent; }
+.chip.st-offer { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.chip.st-rejected { color: var(--bad); border-color: currentColor; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px; border-radius: 6px; margin: 0; }
+.banner strong { font-weight: 600; }
+.notice { border: 1px dashed var(--rule); border-radius: 6px; padding: 16px; color: var(--muted); display: grid; gap: 6px; }
+.notice p { margin: 0; max-width: 65ch; }
+.notice strong { color: var(--ink); font-weight: 600; }
+nav.tabs {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--paper);
+  display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--rule); padding-block: 8px 0;
+}
+.tab {
+  appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+  font: 500 .95rem var(--font-body); padding: 4px 0 8px; cursor: pointer;
+}
+.tab .n { font-family: var(--font-data); font-variant-numeric: tabular-nums; margin-left: 4px; font-size: .85rem; }
+.tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); font-size: .85rem; }
+/* Role filter (one choice) and sort: they apply to every view. */
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.roles { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+button.flt {
+  font: 500 .8rem var(--font-body); padding: 3px 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--rule); background: none; color: var(--muted); line-height: 1.6;
+}
+button.flt .n { font-family: var(--font-data); font-variant-numeric: tabular-nums; margin-left: 5px; }
+button.flt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.sortbox { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .85rem; margin-left: auto; }
+.sortbox select {
+  font: .85rem var(--font-body); color: var(--ink); background: var(--field); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 6px; max-width: 100%;
+}
+.toolbar .tally { color: var(--ink); font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.list { display: grid; }
+.row {
+  display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 12px; padding: 14px 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.row:nth-child(even) { background: var(--band); }
+.score {
+  display: grid; justify-items: center; align-content: start; gap: 2px; padding-top: 2px;
+  color: var(--stretch);
+}
+.score .fig {
+  font: 600 1.2rem/1 var(--font-data); font-variant-numeric: tabular-nums; border: 1.5px solid currentColor;
+  border-radius: 4px; padding: 6px 0; width: 3.1rem; text-align: center;
+}
+.score .lbl { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.score.strong { color: var(--accent); }
+.score.look { color: var(--look); }
+.score.below { color: var(--muted); }
+.score.below .fig { border-style: dashed; }
+.score.none { color: var(--muted); }
+.score.none .fig { border-style: dotted; }
+.main { display: grid; gap: 4px; min-width: 0; }
+.title { font-size: 1.03rem; font-weight: 600; margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.orig { margin: 0; color: var(--muted); font-size: .95rem; overflow-wrap: anywhere; }
+.where { margin: 0; color: var(--muted); font-size: .9rem; }
+.where .co { color: var(--ink); font-weight: 500; }
+.sent { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: .88rem; color: var(--muted); min-width: 0; }
+.sent .when { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
+.sent .ev { overflow-wrap: anywhere; min-width: 0; }
+.mg { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }
+.mg b { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-right: 6px; }
+.chips, .links, .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.links a { color: var(--accent); text-underline-offset: 3px; font-size: .88rem; }
+.mynote { margin: 0; font-size: .88rem; color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+/* v1.13: mail follow-up on an application, and the prep the user linked to a job. */
+.sent .follow { color: var(--muted); }
+.prep { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: .88rem; min-width: 0; }
+.prep b { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.prep .cv { font-family: var(--font-data); font-size: .82rem; overflow-wrap: anywhere; min-width: 0; }
+.prep a { color: var(--accent); text-underline-offset: 3px; }
+details.adbox .hint { margin: 4px 0 0; color: var(--muted); max-width: 65ch; }
+details.adbox textarea { min-height: 8rem; }
+.actions { margin-top: 6px; }
+button.act, button.ghost {
+  font: 500 .8rem var(--font-body); padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--field); color: var(--ink);
+}
+button.act[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.ghost { background: none; color: var(--muted); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.copybox { font: .8rem var(--font-data); padding: 3px 6px; border: 1px solid var(--rule); border-radius: 4px; background: var(--field); color: var(--ink); width: 15rem; max-width: 100%; }
+details.note { font-size: .85rem; }
+details.note summary { cursor: pointer; color: var(--muted); }
+details.note textarea {
+  display: block; width: 100%; min-height: 4.5rem; margin-block: 6px; font: .9rem var(--font-body);
+  color: var(--ink); background: var(--field); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px;
+}
+.empty { color: var(--muted); padding: 18px 10px; margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.key { font-family: var(--font-data); font-size: .72rem; color: var(--muted); }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .88rem;
+  max-width: calc(100% - 32px); z-index: 5;
+}
+.toast.error { background: var(--bad); color: #ffffff; }
+@media (min-width: 720px) {
+  h1 { font-size: 2.4rem; }
+  .row { grid-template-columns: 4rem minmax(0, 1fr); padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab, button.act, button.flt { transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+}
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>Job Tracker</h1>
+    <p class="meta" id="meta">Daily scan of your watchlist boards, LinkedIn alerts, job-board and recruiter mail.</p>
+    <div class="health" id="health" aria-label="Source health"></div>
+  </header>
+  <p class="banner" id="stale" hidden></p>
+  <div class="notice" id="notice">
+    <p><strong>Your scanned jobs appear here.</strong> Each weekday scan adds new roles scored against your CV ledger, sorted Strong, then Look, then Stretch.</p>
+    <p>Jobs you already applied to, found in your mail, wait under Already sent. Use the buttons on a row to shortlist it, mark what you sent, or skip it. Nothing is here yet? Run <span class="key">/job-scan setup</span> in Claude Code; the first scan fills this page.</p>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Views"></nav>
+  <div class="filters" id="filters" hidden></div>
+  <div class="toolbar" id="toolbar" hidden></div>
+  <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
+  <section class="list" id="list"></section>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  // The profile's time zone and schedule arrive with the newest run doc (`schedule`); until then
+  // the browser's own time zone and a Mon–Fri 07:30 schedule.
+  let TZ;
+  let SCHED = { days: ["Mon", "Tue", "Wed", "Thu", "Fri"], mins: 7 * 60 + 30 };
+  const dict = (o) => Object.freeze(Object.assign(Object.create(null), o));
+  const VIEWS = [["new", "New"], ["shortlist", "Shortlist"], ["sent", "Already sent"], ["archive", "Archive"]];
+  const VIEW_ALIAS = dict({ pipeline: "sent" });
+  const STATUS_BUTTONS = [["shortlist", "Shortlist"], ["applied", "Applied"], ["interviewing", "Interviewing"],
+                          ["offer", "Offer"], ["rejected", "Rejected"], ["skipped", "Not relevant"]];
+  const STATUSES = new Set(["new", "shortlist", "applied", "interviewing", "rejected", "offer", "skipped"]);
+  const APP_LABELS = dict({ applied: "Applied", viewed: "Viewed", interviewing: "Interviewing", rejected: "Rejected", offer: "Offer" });
+  const FLAG_LABELS = dict({ recent: "Recent", backlog: "Backlog", agency: "Agency", repost: "Repost", no_jd: "No job ad", unknown_location: "Location unclear" });
+  const SOURCE_LABELS = dict({ linkedin_alert: "LinkedIn", linkedin_live: "LinkedIn", greenhouse: "Greenhouse", lever: "Lever",
+                               ashby: "Ashby", workable: "Workable", comeet: "Comeet", workday: "Workday", smartrecruiters: "SmartRecruiters",
+                               board_email: "Job board", recruiter_email: "Recruiter mail" });
+  const BUCKET_RANK = dict({ strong: 0, look: 1, stretch: 2, below: 3 });
+  // role_group comes with each row from the scan (title first, then Claude's label).
+  const ROLES = [["all", "All roles"], ["lead", "Team & tech lead"], ["manager", "Manager"], ["dev", "Developer"],
+                 ["architect", "Architect"], ["other", "Other"]];
+  const ROLE_NAMES = dict(Object.fromEntries(ROLES));
+  const SORTS = [["fit", "Best fit"], ["posted", "Newest posted"], ["found", "Recently found"], ["sent", "Date sent"]];
+  const SORT_NAMES = dict(Object.fromEntries(SORTS));
+  const KEY_RE = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
+  const HOUR = 3600e3, DAY = 24 * HOUR;
+  const AD_MAX = 20000;   // a pasted ad, field `ad` of status/<job_key>; the next scan reads it
+
+  const S = {
+    db: null, phase: "loading", error: "", runs: [], status: new Map(), isOwner: null, canWrite: null,
+    view: "new", showBacklog: false, hideIrrelevant: true, drafts: new Map(), openNotes: new Set(), queue: new Map(), folded: null,
+    role: "all", sort: Object.create(null), lastShown: 0, adDrafts: new Map(), openAds: new Set()
+  };
+  const $ = (id) => document.getElementById(id);
+
+  // ---- tiny DOM helper: text only, never HTML ------------------------------------------------
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids) if (kid != null && kid !== false) n.append(kid);
+    return n;
+  }
+  const str = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const num = (v) => (typeof v === "number" && isFinite(v) ? v : Number(v) || 0);
+  const ms = (v) => { const t = Date.parse(str(v)); return isNaN(t) ? 0 : t; };
+  const safeUrl = (u) => { try { const x = new URL(str(u)); return x.protocol === "https:" ? x.href : ""; } catch (e) { return ""; } };
+  const isAppKey = (k) => str(k).startsWith("app_");
+  const viewName = (v) => { const x = VIEW_ALIAS[str(v)] || str(v); return VIEWS.some(([k]) => k === x) ? x : ""; };
+
+  function store(k, v) { try { localStorage.setItem("jobtracker." + k, JSON.stringify(v)); } catch (e) { /* storage off */ } }
+  function load(k, d) { try { const v = localStorage.getItem("jobtracker." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+
+  // ---- time, in the profile's time zone --------------------------------------------------------
+  let fmtWhen, fmtParts, fmtDay, fmtDayYear;
+  function setTimeZone(tz) {
+    if (tz !== undefined) {
+      try { new Intl.DateTimeFormat("en-GB", { timeZone: tz }); } catch (e) { tz = undefined; }
+    }
+    TZ = tz;
+    fmtWhen = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    fmtParts = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    fmtDay = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" });
+    fmtDayYear = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+  }
+  setTimeZone(undefined);
+  // A run doc's `schedule`: {tz, work_days: ["Sun", ...], time: "07:30"}.
+  function applySchedule(sc) {
+    if (!sc || typeof sc !== "object") return;
+    if (typeof sc.tz === "string" && sc.tz && sc.tz !== TZ) setTimeZone(sc.tz);
+    const days = arr(sc.work_days).filter((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].includes(d));
+    const m = /^(\d{1,2}):(\d{2})$/.exec(str(sc.time));
+    SCHED = { days: days.length ? days : SCHED.days, mins: m ? Number(m[1]) * 60 + Number(m[2]) : SCHED.mins };
+  }
+  function ilParts(t) {
+    const o = {};
+    for (const p of fmtParts.formatToParts(new Date(t))) o[p.type] = p.value;
+    return { wd: o.weekday, h: Number(o.hour), m: Number(o.minute) };
+  }
+  function ago(t) {
+    const d = Date.now() - t;
+    if (d < HOUR) return Math.max(1, Math.round(d / 60e3)) + " min ago";
+    if (d < 36 * HOUR) return Math.round(d / HOUR) + " h ago";
+    return Math.round(d / DAY) + " d ago";
+  }
+  // "12 Mar"; the year joins once the date is about ten months old.
+  function dayText(t, now) {
+    return (now - t > 300 * DAY ? fmtDayYear : fmtDay).format(new Date(t));
+  }
+  // posted_at is the ad's own date, or the alert email's.
+  function postedText(t, now) {
+    const days = Math.floor(Math.max(0, now - t) / DAY);
+    return days < 1 ? "Posted today" : "Posted " + days + "d ago";
+  }
+  // Stale: >26 h since the newest run AND a work-day slot half an hour after the scheduled time
+  // (+2 h grace) has passed since it.
+  function isStale(created, now) {
+    if (!created || now - created <= 26 * HOUR) return false;
+    if (now - created > 60 * 24 * HOUR) return true;
+    const slot = (SCHED.mins + 30) % (24 * 60);
+    for (let t = created + 15 * 60e3; t + 2 * HOUR <= now; t += 15 * 60e3) {
+      const p = ilParts(t), mod = p.h * 60 + p.m;
+      if (mod >= slot && mod < slot + 15 && SCHED.days.includes(p.wd)) return true;
+    }
+    return false;
+  }
+
+  // ---- fold runs + overlay status -------------------------------------------------------------
+  function fold() {
+    const docs = S.runs.slice().sort((a, b) => (num(a.seq) - num(b.seq)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const rows = new Map();
+    for (const d of docs) {
+      for (const j of arr(d.jobs)) {
+        if (!j || typeof j !== "object" || typeof j.job_key !== "string") continue;
+        // A sent job whose posting closed carries flag "closed"; an app_ row closes only through `closed`.
+        rows.set(j.job_key, Object.assign({}, j, { _closed: !isAppKey(j.job_key) && arr(j.flags).includes("closed") }));
+      }
+      for (const k of arr(d.closed)) { const r = rows.get(k); if (r) r._closed = true; }
+    }
+    let newest = null, created = 0;
+    if (docs.length) {
+      const top = num(docs[docs.length - 1].seq);
+      const last = docs.filter((d) => num(d.seq) === top);
+      newest = last.find((d) => d.health && typeof d.health === "object") || last[0];
+      created = Math.max(...last.map((d) => ms(d.created_at)));
+      applySchedule((last.find((d) => d.schedule) || {}).schedule);
+    }
+    return { rows, newest, created };
+  }
+  // A score to show, or null: an app_ row is an application that matched no scanned job.
+  function fitOf(row) {
+    if (isAppKey(row.job_key)) return null;
+    const v = typeof row.fit === "number" ? row.fit : typeof row.fit === "string" && row.fit.trim() ? Number(row.fit) : NaN;
+    return isFinite(v) ? v : null;
+  }
+  // An application: an app_ row, a job the run flagged "sent", or a job with a status from mail.
+  function isApplication(row) {
+    return isAppKey(row.job_key) || arr(row.flags).includes("sent") || ms(row.sent_at) > 0 ||
+      Boolean(APP_LABELS[str(row.app_status)] || APP_LABELS[str(row.pipeline)]);
+  }
+  // The user's own status from the page. Clicking a status again writes "new", which clears the user's
+  // choice: an application then shows its mail status again.
+  function manualOf(row) {
+    const st = S.status.get(row.job_key);
+    return st && STATUSES.has(st.status) && st.status !== "new" ? st.status : "";
+  }
+  // The status the user's mail shows: app_status, else the older pipeline field; "applied" when the
+  // mail proves a CV was sent but names no stage.
+  function mailStatus(row) {
+    for (const s of [str(row.app_status), str(row.pipeline)]) if (APP_LABELS[s]) return s;
+    return isApplication(row) ? "applied" : "";
+  }
+  function effective(row) {
+    return manualOf(row) || mailStatus(row) || "new";
+  }
+  function viewOf(row, eff) {
+    if (eff === "skipped") return "archive";             // the user's Not relevant wins, even over a sent CV
+    if (APP_LABELS[eff]) return "sent";                  // applied, viewed, interviewing, offer, and rejected: all stay
+    if (row._closed) return "archive";
+    if (eff === "shortlist") return "shortlist";         // the user's own choice outranks a lower score
+    return row.bucket === "below" ? "archive" : "new";   // fit fell under 45: Archive, "Below threshold"
+  }
+  // Within a bucket, jobs whose strict check ran (checked) come first, then by fit.
+  function byFit(a, b) {
+    const ra = BUCKET_RANK[a.bucket] ?? 3, rb = BUCKET_RANK[b.bucket] ?? 3;
+    return (ra - rb) || (checkedRank(a) - checkedRank(b)) || (num(b.fit) - num(a.fit)) || (ms(b.first_seen) - ms(a.first_seen));
+  }
+  const checkedRank = (row) => (row.checked === true ? 0 : 1);
+  // has_ad from the scan; a row sent before it carried one has the no_jd flag instead.
+  function hasAdOf(row) {
+    return typeof row.has_ad === "boolean" ? row.has_ad : !arr(row.flags).includes("no_jd");
+  }
+  // "No mail since · 12 d" and "2 interview mails" on an application (days from last_mail_at when
+  // the scan sent no days_since_mail). Never a guess about a reply or a rejection.
+  function mailFollow(row, now) {
+    const out = [];
+    let d = typeof row.days_since_mail === "number" && isFinite(row.days_since_mail) ? Math.floor(row.days_since_mail) : null;
+    const last = ms(row.last_mail_at);
+    if (d == null && last) d = Math.floor(Math.max(0, now - last) / DAY);
+    if (d != null && d >= 1) out.push("No mail since · " + d + " d");
+    const iv = Math.floor(num(row.interview_mails));
+    if (iv >= 1) out.push(iv + (iv === 1 ? " interview mail" : " interview mails"));
+    return out;
+  }
+  // prep: {cv: a file's basename, urls: claude.ai pages}. The name is plain text; a link opens only over https on claude.ai.
+  const baseName = (v) => str(v).split(/[\\/]/).pop().trim().slice(0, 120);
+  function prepUrl(u) {
+    const href = safeUrl(u);
+    if (!href) return "";
+    try { return /(^|\.)claude\.ai$/i.test(new URL(href).hostname) ? href : ""; } catch (e) { return ""; }
+  }
+  // Already sent: the newest application first.
+  function bySent(a, b) {
+    return (ms(b.sent_at) - ms(a.sent_at)) || byFit(a, b);
+  }
+  // Undated rows sort last (ms() is 0 for them).
+  function byPosted(a, b) { return (ms(b.posted_at) - ms(a.posted_at)) || byFit(a, b); }
+  function byFound(a, b) { return (ms(b.first_seen) - ms(a.first_seen)) || byFit(a, b); }
+  const SORT_FNS = { fit: byFit, posted: byPosted, found: byFound, sent: bySent };
+  const ROLE_WORDS = [["lead", /\b(?:lead|leader)\b|ראש צוות|ראש\/ת צוות|ר"צ/i], ["manager", /\b(?:manager|head|director|vp)\b|מנהל/i],
+                      ["architect", /\barchitect\b|ארכיטקט/i], ["dev", /\b(?:engineer|engineering|developer|programmer|devops|sre)\b|מפתח|מהנדס|מתכנת/i]];
+  // role_group comes from the scan; a row sent before it carried one is typed from its title.
+  function roleOf(row) {
+    const g = row.role_group;
+    if (typeof g === "string") return ROLE_NAMES[g] && g !== "all" ? g : "other";
+    const t = str(row.title) + " " + str(row.title_orig);
+    for (const [k, rx] of ROLE_WORDS) if (rx.test(t)) return k;
+    return "other";
+  }
+  // The sort in use for a view: the user's choice for it, else Date sent in Already sent and Best fit elsewhere.
+  function sortOf(view) {
+    const s = S.sort[view];
+    if (typeof s === "string" && SORT_NAMES[s] && (s !== "sent" || view === "sent")) return s;
+    return view === "sent" ? "sent" : "fit";
+  }
+  // evidence_short from the run, e.g. "LinkedIn Easy Apply · 12 Mar". A list is joined.
+  function evidenceText(v) {
+    const parts = typeof v === "string" ? [v] : arr(v).map((e) => (e && typeof e === "object"
+      ? [str(e.kind).replace(/_/g, " "), str(e.date)].filter(Boolean).join(" · ") : str(e)));
+    return parts.map((p) => p.trim()).filter(Boolean).join("; ").slice(0, 240);
+  }
+
+  // ---- writes: one at a time per doc, optimistic ----------------------------------------------
+  function errorText(e) {
+    switch (e && e.code) {
+      case "invalid_argument": return "This tracker is read-only for you. Only its owner can change a status.";
+      case "quota_exceeded": return "The tracker's storage is full, so the change wasn't saved.";
+      case "resource_exhausted": return "Too many changes at once. Wait a moment and try again.";
+      case "revoked": return "Access to this tracker changed. Reload the page.";
+      default: return "The change wasn't saved. Check your connection and try again.";
+    }
+  }
+  function writeStatus(key, status, note) {
+    if (!S.db || !KEY_RE.test(key) || !STATUSES.has(status)) return;
+    const prev = S.status.get(key);
+    const body = {
+      status,
+      note: note != null ? note : (prev && typeof prev.note === "string" ? prev.note : ""),
+      updated_at: new Date().toISOString()
+    };
+    // A pasted ad rides along until the scan has stored an ad for the row (has_ad true).
+    const row = S.folded && S.folded.rows.get(key);
+    if (prev && typeof prev.ad === "string" && prev.ad && !(row && row.has_ad === true)) {
+      body.ad = prev.ad;
+      if (typeof prev.ad_at === "string") body.ad_at = prev.ad_at;
+    }
+    persist(key, body, prev, note != null ? "Note saved" : status === "new" ? "Status cleared" : "Marked " + label(status));
+  }
+  // The user's pasted job ad (v1.13): field `ad` on the row's own status doc, next to the user's status and note,
+  // which stay as they are. A doc may hold an ad and no status. The next scan reads it once.
+  function writeAd(key, text) {
+    if (!S.db || !KEY_RE.test(key) || isAppKey(key)) return;
+    const prev = S.status.get(key);
+    const ad = str(text).replace(/\r\n?/g, "\n").trim().slice(0, AD_MAX);
+    if (!ad && !(prev && prev.ad)) return;
+    const body = { updated_at: new Date().toISOString() };
+    if (prev && STATUSES.has(prev.status)) body.status = prev.status;
+    if (prev && typeof prev.note === "string") body.note = prev.note;
+    if (ad) { body.ad = ad; body.ad_at = body.updated_at; }
+    persist(key, body, prev, ad ? "Ad saved. The next scan reads it." : "Pasted ad removed");
+  }
+  function persist(key, body, prev, okText) {
+    S.status.set(key, body);
+    render();
+    const ref = S.db.doc("status/" + key);
+    const attempt = () => ref.set(body).catch((e) => {
+      if (e && e.code === "unavailable") return new Promise((r) => setTimeout(r, 400 + Math.random() * 600)).then(() => ref.set(body));
+      throw e;
+    });
+    const chain = (S.queue.get(key) || Promise.resolve()).then(attempt);
+    S.queue.set(key, chain.catch(() => {}));
+    chain.then(() => toast(okText), (e) => {
+      if (prev) S.status.set(key, prev); else S.status.delete(key);
+      if (e && e.code === "invalid_argument") S.canWrite = false;
+      render();
+      toast(errorText(e), true);
+    });
+  }
+  const STATUS_NAMES = dict({ new: "new", shortlist: "shortlisted", applied: "applied", interviewing: "interviewing",
+                              offer: "offer", rejected: "rejected", skipped: "not relevant" });
+  const label = (s) => STATUS_NAMES[s] || s;
+
+  let toastTimer = 0;
+  function toast(text, isError) {
+    const t = $("toast");
+    t.textContent = text;
+    t.className = "toast" + (isError ? " error" : "");
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, isError ? 6000 : 2500);
+  }
+  function copyTailor(key, holder) {
+    const text = "/job-scan tailor " + key;
+    const fallback = () => {
+      if (holder.querySelector(".copybox")) return;
+      const box = el("input", { class: "copybox", readonly: true, value: text, "aria-label": "Tailor command", id: "copy-" + key });
+      holder.append(box);
+      box.focus(); box.select();
+      toast("Select the command and copy it");
+    };
+    try {
+      navigator.clipboard.writeText(text).then(() => toast("Copied: " + text), fallback);
+    } catch (e) { fallback(); }
+  }
+
+  // ---- render ---------------------------------------------------------------------------------
+  function renderHeader(f) {
+    const meta = $("meta"), health = $("health"), stale = $("stale");
+    health.replaceChildren();
+    stale.hidden = true;
+    if (!f.newest) return;
+    let jobs = 0;
+    for (const k of f.rows.keys()) if (!isAppKey(k)) jobs++;
+    meta.replaceChildren("Last scan ", el("span", { class: "num", text: f.created ? fmtWhen.format(new Date(f.created)) : "time unknown" }),
+      f.created ? " (" + ago(f.created) + ")" : "", f.newest.baseline ? " · baseline" : "",
+      " · ", el("span", { class: "num", text: String(jobs) }), " jobs tracked");
+    const entries = Object.entries(f.newest.health && typeof f.newest.health === "object" ? f.newest.health : {});
+    const bad = entries.filter(([, h]) => h && h.ok === false);
+    const ok = entries.filter(([, h]) => !(h && h.ok === false));
+    for (const [name, h] of bad) {
+      const streak = num(h.streak) > 1 ? " · " + num(h.streak) + " runs" : "";
+      health.append(el("span", { class: "chip bad", title: str(h.note) }, name + ": " + (str(h.note) || "failed") + streak));
+    }
+    if (ok.length > 8) health.append(el("span", { class: "chip ok" }, el("span", { class: "n", text: String(ok.length) }), " sources OK"));
+    else for (const [name, h] of ok) health.append(el("span", { class: "chip ok" }, name, " ", el("span", { class: "n", text: String(num(h && h.count)) })));
+    if (isStale(f.created, Date.now())) {
+      stale.replaceChildren(el("strong", { text: "No scan since " + fmtWhen.format(new Date(f.created)) + "." }),
+        " A scheduled scan was due and didn't arrive. Run /job-scan status in Claude Code to see why.");
+      stale.hidden = false;
+    }
+  }
+
+  // Sent date, status chip and evidence, for every application wherever it is shown.
+  function renderSent(row, eff, now) {
+    const shown = APP_LABELS[eff] ? eff : mailStatus(row);
+    const sent = ms(row.sent_at), ev = evidenceText(row.evidence_short);
+    const when = sent ? "Sent " + dayText(sent, now) : isApplication(row) ? "Sent, date not in mail" : "Marked by you";
+    const last = ms(row.last_mail_at);
+    return el("p", { class: "sent" },
+      el("span", { class: "chip st st-" + shown, text: APP_LABELS[shown] }),
+      el("span", { class: "when", text: when }),
+      ev ? el("span", { class: "ev", dir: "auto", text: ev }) : null,
+      ...mailFollow(row, now).map((t) => el("span", { class: "follow", title: last ? "Last mail " + dayText(last, now) : null, text: t })));
+  }
+  function renderPrep(row) {
+    const p = row.prep && typeof row.prep === "object" ? row.prep : null;
+    if (!p) return null;
+    const cv = baseName(p.cv);
+    const urls = arr(p.urls).map(prepUrl).filter(Boolean).slice(0, 6);
+    if (!cv && !urls.length) return null;
+    return el("p", { class: "prep" }, el("b", { text: "Prep" }),
+      cv ? el("span", { class: "cv", dir: "auto", title: "CV file", text: cv }) : null,
+      ...urls.map((href, i) => el("a", { href, target: "_blank", rel: "noopener noreferrer",
+        text: (urls.length > 1 ? "Prep page " + (i + 1) : "Prep page") + " ↗" })));
+  }
+  // A job with no stored ad: the user can paste the ad's text, and the next scan stores it as the job's ad.
+  function renderAdBox(key, st, disabled) {
+    const pending = st && typeof st.ad === "string" ? st.ad : "";
+    const ta = el("textarea", { id: "ad-" + key, "aria-label": "Job ad text", maxlength: String(AD_MAX), disabled,
+      oninput: (e) => S.adDrafts.set(key, e.target.value) });
+    ta.value = S.adDrafts.has(key) ? S.adDrafts.get(key) : pending;
+    return el("details", { class: "note adbox", open: S.openAds.has(key),
+      ontoggle: (e) => { if (e.target.open) S.openAds.add(key); else S.openAds.delete(key); } },
+      el("summary", { text: pending ? "Ad pasted · the next scan reads it" : "Paste job ad" }),
+      el("p", { class: "hint", text: "Paste the ad's text, up to 20,000 characters. The next scan stores it as this job's ad, then labels and checks the job." }),
+      ta,
+      el("button", { class: "act", type: "button", disabled, id: "ad-save-" + key,
+        onclick: () => { const v = S.adDrafts.has(key) ? S.adDrafts.get(key) : ta.value; S.adDrafts.delete(key); writeAd(key, v); } }, "Save ad"));
+  }
+
+  function renderRow(row, eff, now) {
+    const key = row.job_key;
+    const appKey = isAppKey(key);
+    const app = isApplication(row) || Boolean(APP_LABELS[eff]);
+    const fit = fitOf(row);
+    const bucket = BUCKET_RANK[row.bucket] != null ? row.bucket : "stretch";
+    const title = str(row.title) || str(row.title_orig) || (appKey ? "(role not stated)" : "Untitled role");
+    const orig = str(row.title_orig);
+    const place = [str(row.city) || str(row.location), str(row.workplace) && row.workplace !== "unknown" ? cap(row.workplace) : ""].filter(Boolean).join(" · ");
+    const st = S.status.get(key);
+    const manual = manualOf(row);
+    const chips = el("div", { class: "chips" });
+    const hasAd = hasAdOf(row);
+    if (row.applied_before && !app) chips.append(el("span", { class: "chip applied", text: "Applied before" }));
+    // An application with no job (app_ row) has no ad to paste: no "No job ad" chip on it.
+    if (!hasAd && !appKey) chips.append(el("span", { class: "chip warn", text: FLAG_LABELS.no_jd }));
+    for (const fl of arr(row.flags)) if (FLAG_LABELS[fl] && fl !== "no_jd") chips.append(el("span", { class: "chip" + (fl === "recent" ? " fresh" : ""), text: FLAG_LABELS[fl] }));
+    if (row.bucket === "below") chips.append(el("span", { class: "chip", text: "Below threshold" }));
+    if (row._closed) chips.append(el("span", { class: "chip", text: "Posting closed" }));
+    if (ms(row.posted_at)) chips.append(el("span", { class: "chip", text: postedText(ms(row.posted_at), now) }));
+    if (!appKey && row.first_seen && ms(row.first_seen)) chips.append(el("span", { class: "chip", text: "Found " + ago(ms(row.first_seen)) }));
+    const links = el("div", { class: "links" });
+    for (const l of arr(row.links)) {
+      const href = safeUrl(l && l.url);
+      if (href) links.append(el("a", { href, target: "_blank", rel: "noopener noreferrer", text: (SOURCE_LABELS[l.source] || str(l.source) || "Open") + " ↗" }));
+    }
+    const actions = el("div", { class: "actions" });
+    const disabled = S.canWrite === false;
+    for (const [value, text] of STATUS_BUTTONS) {
+      const on = manual === value;
+      actions.append(el("button", { class: "act", type: "button", "aria-pressed": on ? "true" : "false", disabled,
+        id: "st-" + value + "-" + key, title: on ? "Click again to clear your status" : null,
+        onclick: () => writeStatus(key, on ? "new" : value) }, text));
+    }
+    if (!appKey) {
+      const copyHolder = el("span", { class: "actions" });
+      copyHolder.append(el("button", { class: "ghost", type: "button", id: "copy-btn-" + key,
+        title: "Copies /job-scan tailor " + key + ". Paste it into Claude Code on the computer where job-scan and cv-tailor are installed: cv-tailor writes the CV and job-scan links it to this role. If another skill already answers to /job-scan, use /job-scan:job-scan tailor " + key + ".",
+        onclick: () => copyTailor(key, copyHolder) }, "Copy tailor command"));
+      actions.append(copyHolder);
+    }
+    const draft = S.drafts.has(key) ? S.drafts.get(key) : str(st && st.note);
+    const ta = el("textarea", { id: "note-" + key, "aria-label": "Note for " + title, disabled,
+      oninput: (e) => S.drafts.set(key, e.target.value) });
+    ta.value = draft;
+    const note = el("details", { class: "note", open: S.openNotes.has(key),
+      ontoggle: (e) => { if (e.target.open) S.openNotes.add(key); else S.openNotes.delete(key); } },
+      el("summary", { text: st && st.note ? "Edit note" : "Add note" }), ta,
+      el("button", { class: "act", type: "button", disabled, id: "note-save-" + key,
+        onclick: () => { const v = S.drafts.has(key) ? S.drafts.get(key) : ta.value; S.drafts.delete(key); writeStatus(key, manualOf(row) || "new", v); } }, "Save note"));
+    return el("article", { class: "row", "data-key": key },
+      el("div", { class: "score " + (fit == null ? "none" : bucket), title: fit == null ? "No fit score: this application matches no scanned job" : "Fit " + Math.round(fit) + " of 100" },
+        el("span", { class: "fig", text: fit == null ? "–" : String(Math.round(fit)) }), el("span", { class: "lbl", text: fit == null ? (app ? "sent" : "none") : bucket })),
+      el("div", { class: "main" },
+        el("h3", { class: "title", dir: "auto", text: title }),
+        orig && orig !== title ? el("p", { class: "orig", dir: "auto", text: orig }) : null,
+        el("p", { class: "where" }, el("span", { class: "co", dir: "auto", text: str(row.company) || "Company not named" }), place ? " · " + place : ""),
+        app ? renderSent(row, eff, now) : null,
+        str(row.match) ? el("p", { class: "mg", dir: "auto" }, el("b", { text: "Match" }), str(row.match)) : null,
+        str(row.gap) ? el("p", { class: "mg", dir: "auto" }, el("b", { text: "Gap" }), str(row.gap)) : null,
+        st && st.note ? el("p", { class: "mynote", dir: "auto", text: "Note: " + st.note }) : null,
+        appKey ? null : renderPrep(row),
+        chips.childNodes.length ? chips : null,
+        links.childNodes.length ? links : null,
+        actions, note, appKey || hasAd ? null : renderAdBox(key, st, disabled)));
+  }
+  const cap = (s) => str(s).charAt(0).toUpperCase() + str(s).slice(1);
+
+  function announce(text) { const a = $("announce"); if (a) a.textContent = text; }
+  function chooseRole(g, focusId) {
+    S.role = g; store("role", g); render();
+    if (focusId) { const b = document.getElementById(focusId); if (b) b.focus({ preventScroll: true }); }
+    announce(S.lastShown + " " + (g === "all" ? "roles" : ROLE_NAMES[g].toLowerCase() + " roles") + ", " + SORT_NAMES[sortOf(S.view)].toLowerCase());
+  }
+  function renderFilters(counts) {
+    const bar = $("filters");
+    const roles = el("div", { class: "roles", role: "group", "aria-label": "Role type" });
+    for (const [g, text] of ROLES) {
+      if (g !== "all" && g !== S.role && !counts[g]) continue;     // only types this view has
+      roles.append(el("button", { class: "flt", type: "button", id: "role-" + g, "aria-pressed": S.role === g ? "true" : "false",
+        onclick: () => chooseRole(g) }, text, el("span", { class: "n", text: String(counts[g] || 0) })));
+    }
+    const sel = el("select", { id: "sort", "aria-label": "Sort jobs",
+      onchange: (e) => { const v = str(e.target.value); if (SORT_NAMES[v]) { S.sort[S.view] = v; store("sort", Object.assign({}, S.sort)); render(); announce("Sorted by " + SORT_NAMES[v].toLowerCase()); } } });
+    for (const [k, text] of SORTS) {
+      if (k === "sent" && S.view !== "sent") continue;
+      const o = el("option", { value: k, text });
+      if (k === sortOf(S.view)) o.selected = true;
+      sel.append(o);
+    }
+    bar.replaceChildren(roles, el("label", { class: "sortbox", for: "sort" }, "Sort", sel));
+    bar.hidden = false;
+  }
+
+  // "12 applications · 2 interviewing · 3 rejected"
+  function sentTally(rows) {
+    const c = Object.create(null);
+    for (const [, eff] of rows) c[eff] = (c[eff] || 0) + 1;
+    const parts = ["interviewing", "offer", "viewed", "rejected"].filter((s) => c[s]).map((s) => c[s] + " " + APP_LABELS[s].toLowerCase());
+    return [rows.length + (rows.length === 1 ? " application" : " applications")].concat(parts).join(" · ");
+  }
+
+  function render() {
+    const focusId = document.activeElement && document.activeElement.id;
+    const sel = document.activeElement && "selectionStart" in document.activeElement ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+    const notice = $("notice"), tabs = $("tabs"), list = $("list"), toolbar = $("toolbar");
+    if (S.phase === "absent" || S.phase === "error") {
+      notice.replaceChildren(el("p", {}, el("strong", { text: S.phase === "absent" ? "Open this page in claude.ai while signed in." : "The tracker couldn't load its data." })),
+        el("p", { text: S.phase === "absent" ? "The scanned jobs live in your claude.ai account, so they only load inside the artifact viewer." : S.error }));
+      notice.hidden = false; tabs.replaceChildren(); list.replaceChildren(); toolbar.hidden = true; $("filters").hidden = true;
+      return;
+    }
+    const f = S.folded = fold();
+    renderHeader(f);
+    if (!f.rows.size) {
+      if (S.phase === "ready" && S.isOwner === false) {
+        notice.replaceChildren(el("p", {}, el("strong", { text: "This tracker is private." })), el("p", { text: "Only its owner can see the scanned jobs." }));
+      }
+      notice.hidden = false; tabs.replaceChildren(); list.replaceChildren(); toolbar.hidden = true; $("filters").hidden = true;
+      return;
+    }
+    notice.hidden = true;
+    const now = Date.now();
+    const groups = { new: [], shortlist: [], sent: [], archive: [] };
+    const linked = new Set();
+    for (const row of f.rows.values()) if (!isAppKey(row.job_key) && str(row.app_key)) linked.add("app_" + str(row.app_key));
+    let backlog = 0, irrelevant = 0;
+    const backlogByRole = Object.create(null);
+    for (const row of f.rows.values()) {
+      // An application matched to a job later (flag "merged", its key in `closed`, or a job row naming its app_key): the job row carries it.
+      if (arr(row.flags).includes("merged")) continue;
+      if (isAppKey(row.job_key) && (row._closed || linked.has(row.job_key))) continue;
+      const eff = effective(row), v = viewOf(row, eff);
+      const isBacklog = arr(row.flags).includes("backlog");
+      if (v === "new" && isBacklog) { backlog++; backlogByRole[roleOf(row)] = (backlogByRole[roleOf(row)] || 0) + 1; if (!S.showBacklog) continue; }
+      if (eff === "skipped") { irrelevant++; if (S.hideIrrelevant) continue; }
+      groups[v].push([row, eff]);
+    }
+    tabs.replaceChildren(...VIEWS.map(([v, text]) => el("button", { class: "tab", type: "button", id: "tab-" + v,
+      "aria-current": S.view === v ? "page" : null, onclick: () => setView(v) }, text, el("span", { class: "n", text: String(groups[v].length) }))));
+    toolbar.replaceChildren();
+    if (S.view === "new" && backlog) {
+      toolbar.append(el("button", { class: "ghost", type: "button", id: "backlog-toggle", "aria-pressed": S.showBacklog ? "true" : "false",
+        onclick: () => { S.showBacklog = !S.showBacklog; store("backlog", S.showBacklog); render(); } },
+        S.showBacklog ? "Hide backlog" : "Show backlog (" + backlog + ")"),
+        el("span", { text: "Backlog = jobs that were already open at the first scan." }));
+    }
+    if (S.view === "sent" && groups.sent.length) {
+      toolbar.append(el("span", { class: "tally", text: sentTally(groups.sent) }),
+        el("span", { text: "Found in your inbox: LinkedIn and company application confirmations, interview invitations. Your own status on a row wins." }));
+    }
+    if (S.view === "archive" && irrelevant) {
+      toolbar.append(el("button", { class: "ghost", type: "button", id: "irrelevant-toggle", "aria-pressed": S.hideIrrelevant ? "false" : "true",
+        onclick: () => { S.hideIrrelevant = !S.hideIrrelevant; store("hideIrrelevant", S.hideIrrelevant); render(); } },
+        S.hideIrrelevant ? "Show not relevant (" + irrelevant + ")" : "Hide not relevant"),
+        el("span", { text: "Jobs you marked Not relevant stay out of every list." }));
+    }
+    toolbar.hidden = !toolbar.childNodes.length;
+    const inView = groups[S.view];
+    const counts = { all: inView.length };
+    for (const [row] of inView) { const g = roleOf(row); counts[g] = (counts[g] || 0) + 1; }
+    renderFilters(counts);
+    const sortFn = SORT_FNS[sortOf(S.view)];
+    const rows = (S.role === "all" ? inView : inView.filter(([row]) => roleOf(row) === S.role))
+      .sort((a, b) => sortFn(a[0], b[0]));
+    const EMPTY = { new: "Nothing new right now. The next weekday scan adds roles here.", shortlist: "No shortlisted jobs. Use Shortlist on a row to keep it here.",
+      sent: "No applications yet. Jobs you applied to show up here once a confirmation, interview or rejection email arrives, or when you mark a job Applied.",
+      archive: S.hideIrrelevant && irrelevant ? "Nothing archived apart from the jobs you marked Not relevant." : "Nothing archived yet." };
+    const viewLabel = (VIEWS.find(([k]) => k === S.view) || ["", ""])[1];
+    const hiddenInBacklog = S.view === "new" && !S.showBacklog && S.role !== "all" ? (backlogByRole[S.role] || 0) : 0;
+    const empty = hiddenInBacklog
+      ? el("p", { class: "empty" }, "No " + ROLE_NAMES[S.role].toLowerCase() + " roles in New outside the backlog. ",
+          el("button", { class: "ghost", type: "button", id: "backlog-show", onclick: () => {
+            S.showBacklog = true; store("backlog", true); render();
+            const b = $("backlog-toggle"); if (b) b.focus({ preventScroll: true });
+          } },
+            "Show " + hiddenInBacklog + " in the backlog"))
+      : S.role !== "all" && inView.length
+      ? el("p", { class: "empty" }, "No " + ROLE_NAMES[S.role].toLowerCase() + " roles in " + viewLabel + ". ",
+          el("button", { class: "ghost", type: "button", id: "role-reset", onclick: () => chooseRole("all", "role-all") }, "Show all roles"))
+      : el("p", { class: "empty", text: EMPTY[S.view] });
+    S.lastShown = rows.length;
+    list.replaceChildren(...(rows.length ? rows.map(([row, eff]) => renderRow(row, eff, now)) : [empty]));
+    if (focusId) {
+      const back = document.getElementById(focusId);
+      if (back) { back.focus({ preventScroll: true }); if (sel && "setSelectionRange" in back) { try { back.setSelectionRange(sel[0], sel[1]); } catch (e) { /* not text */ } } }
+    }
+  }
+  function setView(v) {
+    const name = viewName(v);
+    if (!name) return;
+    S.view = name; store("view", name);
+    try { history.replaceState(null, "", "#" + name); } catch (e) { /* sandboxed */ }
+    render();
+  }
+
+  // ---- boot -----------------------------------------------------------------------------------
+  async function boot() {
+    S.view = viewName((location.hash || "").slice(1)) || viewName(load("view", "new")) || "new";
+    S.showBacklog = load("backlog", false) === true;
+    S.hideIrrelevant = load("hideIrrelevant", true) !== false;
+    const savedRole = str(load("role", "all"));
+    S.role = ROLE_NAMES[savedRole] ? savedRole : "all";
+    const savedSort = load("sort", {});
+    if (savedSort && typeof savedSort === "object") for (const [v] of VIEWS) if (typeof savedSort[v] === "string" && SORT_NAMES[savedSort[v]]) S.sort[v] = savedSort[v];
+    render();
+    const claude = window.claude;
+    let db = null;
+    try { db = claude && typeof claude.use === "function" ? await claude.use("db") : null; } catch (e) { db = null; }
+    if (!db) { S.phase = "absent"; render(); return; }
+    S.db = db;
+    S.phase = "ready";
+    try {
+      const user = await claude.use("user");
+      if (user) {
+        S.isOwner = await user.isOwner();
+        const w = await user.can("data.write");
+        S.canWrite = S.isOwner ? true : w;
+      }
+    } catch (e) { /* unknown: keep controls, a refused write decides */ }
+    const fail = (e) => { S.phase = "error"; S.error = "Error " + str(e && e.code) + ": " + str(e && e.message); render(); };
+    db.collection("runs").onSnapshot((snap) => {
+      S.runs = snap.docs.filter((d) => d.exists).map((d) => Object.assign({ id: d.id }, d.data()));
+      render();
+    }, fail);
+    db.collection("status").onSnapshot((snap) => {
+      const m = new Map();
+      for (const d of snap.docs) if (d.exists) m.set(d.id, d.data());
+      S.status = m;
+      render();
+    }, fail);
+    render();
+  }
+  window.addEventListener("hashchange", () => { const v = viewName((location.hash || "").slice(1)); if (v && v !== S.view) setView(v); });
+  boot();
+})();
+</script>

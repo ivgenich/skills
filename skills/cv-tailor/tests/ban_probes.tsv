@@ -1,0 +1,73 @@
+# Hand-written probes for the ledger ban scan, run through the ledger parse and C.scan_bans on
+# tests/fixtures/ledger_full.md (fictional). The self-test builds each probe from the parsed term
+# itself, so it can never show a lost variant; these are written by hand, the way drafts phrase it.
+#
+# expect         must_fire: the scan must report `term` (the entry that should catch it)
+#                must_not_fire: the scan must report nothing (a permitted sentence)
+#                gap: a known fabrication the ledger cannot catch yet. It must NOT fire; when it
+#                     does, the gap closed - move the row to must_fire (an XPASS fails the suite)
+# block          where the probe sits: page (summary/skills), project (the personal-project
+#                block), acme (the current-role block). Scoped bans only read their block;
+#                an except-entry ban reads the whole probe (a probe has no entry to cut).
+# Columns are tab-separated: expect, block, probe, term, note.
+must_fire	page	Backend lead with 10+ years across pods.	pods	plural-only ban, plural form
+must_fire	page	Grew several engineering teams from scratch.	engineering teams	plural-only ban, plural form
+must_fire	page	Rebuilt the billing jobs in COBOL.	COBOL
+must_fire	page	Ported the reports from Fortran to Java.	Fortran
+must_fire	page	Maintained Delphi desktop tools.	Delphi
+must_fire	page	Wrote the admin pages in PHP.	PHP	short acronym, case-exact
+must_fire	page	Loaded the events into Snowflake.	Snowflake
+must_fire	page	Ran notebooks on Databricks.	Databricks
+must_fire	page	Queried BigQuery for fleet metrics.	BigQuery
+must_fire	page	Shipped the iOS app in Swift.	Swift
+must_fire	page	Built the settings screen in SwiftUI.	SwiftUI
+must_fire	page	Kept the Objective-C client alive.	Objective-C
+must_fire	page	Kept the Objective C client alive.	Objective-C	hyphen and space are one class
+must_fire	page	Wrote a Kubernetes operator for the queue.	Kubernetes operators	singular of a plural ban
+must_fire	page	Packaged the services as Helm charts.	Helm charts
+must_fire	page	Published a Helm chart for staging.	Helm charts	singular of a plural ban
+must_fire	page	Engineering Manager for the fleet group.	Engineering Manager	a title never held
+must_fire	page	Promoted to Director of Engineering.	Director of Engineering
+must_fire	page	A rockstar backend engineer.	rockstar
+must_fire	page	Coding ninja on the dispatch team.	ninja
+must_fire	page	Drove synergy between product and platform.	synergy
+must_fire	page	Owned the product roadmap for dispatch.	Owned the ... roadmap	the ... wildcard
+must_fire	page	Owned the quarterly platform roadmap.	Owned the ... roadmap	the ... wildcard, two words
+must_fire	page	Planned the App Store launch.	App Store launch
+must_fire	page	Grew monthly active users fourfold.	monthly active users
+must_fire	page	Built a Hackathon bot for the office.	Hackathon bot	interview only
+must_fire	page	Known as a hands-on architect.	hands-on architect	framing trap
+must_fire	page	Known as a hands on architect.	hands-on architect	framing trap, hyphen and space are one class
+must_fire	page	Led the AI strategy for engineering.	led the AI strategy	framing trap
+must_fire	page	She leads the backend team.	she	third-person pronoun
+must_fire	page	Praised for her review culture.	her	third-person pronoun
+must_fire	page	Built a semantic search platform for the catalog.	semantic search platform	page-wide row
+must_fire	page	Runs production semantic search for retail.	production semantic search	page-wide row
+must_fire	page	Ran semantic search over the catalog.	semantic search	except-entry: a probe has no entry to cut
+must_fire	page	Indexed the catalog with pgvector.	pgvector	except-entry: a probe has no entry to cut
+must_not_fire	page	Promoted to people manager.		scoped: current; a page-only probe never reaches the current-role block
+must_fire	project	Shelf Scout is deployed to customers.	deployed to customers	scoped: project
+must_fire	project	Shelf Scout has paying customers.	paying customers	scoped: project
+must_fire	project	Shelf Scout found its first paying customer.	paying customers	scoped: project, singular of a plural ban
+must_fire	acme	Moved the dispatch events onto Kafka.	Kafka	scoped: acme
+must_not_fire	page	Tech lead of a pod of three engineers.		singular of a plural-only ban
+must_not_fire	page	Leads one engineering team of seven.		singular of 'engineering teams' (plural-only)
+must_not_fire	page	Leads a team of seven engineers on the fleet-management backend.		the permitted wording
+must_not_fire	page	Wrote the admin pages in Phpstan-checked Ruby.		'PHP' is case-exact
+must_not_fire	page	Wrote graphql resolvers.		nothing banned
+must_not_fire	page	Swiftly cut the cloud spend by 35%.		'Swift' never inside another word
+must_not_fire	page	The other teams reviewed here.		'her' never inside another word
+must_not_fire	page	Shed the nightly backlog.		'she' never inside another word
+must_fire	page	Worked as one of the engineering managers.	Engineering Manager	the plural tail: a ban catches its plural
+must_not_fire	page	Owned the release pipeline.		the wildcard needs both ends
+must_not_fire	page	Hands-on with the code, every week.		'hands-on' alone is not the trap
+must_not_fire	page	Contributes to the product roadmap.		the honest wording, without the banned string
+must_not_fire	page	Built a launch checklist for the team.		'App Store launch' needs all three words
+must_not_fire	page	Searches the catalog by keyword.		'semantic search' needs both words
+must_not_fire	project	Not deployed; no users.		the honest negation, without the banned string
+must_not_fire	project	A grocery-shelf inventory assistant on the OpenAI API.		the permitted project wording
+must_not_fire	acme	Moved the telemetry ingest to Sidekiq queues.		the permitted current-role wording
+must_not_fire	acme	Built and runs Rails and Spring Boot services on AWS.		the permitted current-role wording
+must_not_fire	page	Built event processing on queues.		Kafka is acme-scoped and absent here
+gap	page	Leads the platform organization.		a scope inflation no literal string catches: one team, written as an organization
+gap	page	Architected the fleet backend end to end.		'hands-on architect' is the recorded trap; 'architected' is not banned yet

@@ -1,0 +1,66 @@
+{
+ "name": "Northwind Traders",
+ "description": "Northwind Traders connects small coffee roasters with the farms and importers that supply them.",
+ "jobs": [
+  {
+   "title": "Analytics Engineer - EMEA Remote",
+   "shortcode": "NW3100A002",
+   "code": "",
+   "employment_type": "Full-time",
+   "telecommuting": true,
+   "department": "Data",
+   "url": "https://apply.workable.com/j/NW3100A002",
+   "shortlink": "https://apply.workable.com/j/NW3100A002",
+   "application_url": "https://apply.workable.com/j/NW3100A002/apply",
+   "published_on": "2031-02-24",
+   "created_at": "2031-02-24",
+   "country": "France",
+   "city": "Paris",
+   "state": "Île-de-France",
+   "education": "",
+   "experience": "",
+   "function": "Engineering",
+   "industry": "Computer Software",
+   "locations": [
+    {
+     "country": "France",
+     "countryCode": "FR",
+     "city": "Paris",
+     "region": "Île-de-France",
+     "hidden": false
+    }
+   ],
+   "description": "<p></p><p>Northwind Traders runs a wholesale marketplace for small coffee roasters. Our data team forecasts how many beans each roaster will need &amp; when.</p><p><strong>You will:</strong></p><ul><li>Build and run the forecasting pipelines</li><li>Explain the numbers to the buying team</li></ul>"
+  },
+  {
+   "title": "Analytics Engineer - US Remote",
+   "shortcode": "NW3100A001",
+   "code": "",
+   "employment_type": "Full-time",
+   "telecommuting": true,
+   "department": "Data",
+   "url": "https://apply.workable.com/j/NW3100A001",
+   "shortlink": "https://apply.workable.com/j/NW3100A001",
+   "application_url": "https://apply.workable.com/j/NW3100A001/apply",
+   "published_on": "2031-02-24",
+   "created_at": "2031-02-24",
+   "country": "United States",
+   "city": "New York",
+   "state": "New York",
+   "education": "",
+   "experience": "",
+   "function": "Engineering",
+   "industry": "Computer Software",
+   "locations": [
+    {
+     "country": "United States",
+     "countryCode": "US",
+     "city": "New York",
+     "region": "New York",
+     "hidden": false
+    }
+   ],
+   "description": "<p></p><p>Northwind Traders runs a wholesale marketplace for small coffee roasters. Our data team forecasts how many beans each roaster will need &amp; when.</p><p><strong>You will:</strong></p><ul><li>Build and run the forecasting pipelines</li><li>Explain the numbers to the buying team</li></ul>"
+  }
+ ]
+}

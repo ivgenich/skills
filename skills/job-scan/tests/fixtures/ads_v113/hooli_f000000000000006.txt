@@ -1,0 +1,61 @@
+Description:
+About Hooli
+
+At Hooli.example, we run the data platform that product teams use to collect, clean and share their numbers. A new funding round lets us double the platform group this year.
+
+We give every team a governed place for its pipelines, metrics and dashboards, so analysts stop copying spreadsheets around and engineers stop rebuilding the same jobs.
+
+As a platform company, we think the best internal tools feel like good products.
+
+About the Role
+
+We are looking for a Head of Data Platform Engineering to lead the next stage of the platform group. Reporting to the CTO, you will have two main areas:
+
+- Lead two to four product engineering teams that build our data pipeline.
+- Raise the quality of the engineering practices used across the whole platform group.
+
+This hands-on job mixes people management, technical depth and organisational change. If you want to shape how a growing engineering group works and leave the platform better than you found it, we would like to meet you.
+
+What You'll Do:
+
+Team Ownership & People Leadership
+
+- Own the delivery and health of the pipeline, catalog and metrics teams.
+- Hire and coach team leads and senior engineers, and build a bench of future leaders.
+- Keep delivery pace, quality and on-call load in balance for every team you lead.
+
+Developer Experience (DevEx)
+
+- Improve how the teams build, test and release, from local tooling to the deployment pipeline.
+- Cut the time from idea to production and make the paved road the easy road.
+- Measure the effect of tooling changes on lead time and developer satisfaction.
+
+Technical Direction & Review
+
+- Challenge existing designs and bring simpler solutions to hard technical problems.
+- Mentor engineers and raise the bar for design reviews across the platform group.
+
+Planning Across Teams
+
+- Run large projects that need several teams to agree on interfaces and timelines.
+- Manage scope, risk and dates so that cross-team work lands without surprises.
+
+Long-Term Architecture
+
+- Define and deliver the platform's long-term technical roadmap with clear goals for scale, reliability and cost.
+
+Requirements:
+- Leadership experience: You have run several teams through their team leads, usually after 8+ years of experience in engineering, at a growing company. Proven experience in a company that sells to large customers.
+- Delivery record: Shown success managing several engineering teams and delivering large technical projects.
+- Data platform expertise: Deep knowledge of batch and streaming pipelines, warehouses and data quality tooling.
+- DevEx hands-on experience: Proven record of improving build, test and release tooling across several teams, with measurable results.
+- Architecture skills: Strong record of architecture decisions, technical mentoring and roadmap planning.
+- Communication: Excellent at explaining technical trade-offs to business stakeholders. Fluent English.
+- Pace: Able to do well in a fast-growing company where priorities move and speed matters.
+
+Why Hooli?
+
+- Real scale - our platform serves every product team in the company.
+- Wide scope - you shape both the teams and the platform from your first week.
+- Good timing - fresh funding and a clear plan for the next two years.
+- Good people - engineers and analysts who care about their craft.

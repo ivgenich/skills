@@ -1,0 +1,55 @@
+This position is based in Lisbon, Portugal - we keep a hybrid work schedule with three office days a week.
+
+Initech writes practice software for veterinary clinics: appointments, medical records, stock and invoices in one place. Vets told us they spend too much of their day on paperwork, so we build tools that give that time back to the animals. We are a steady, profitable company and we plan to stay that way.
+
+Our product is used in more than four thousand clinics across Europe. We have teams in Lisbon, Dublin and Krakow, and we still answer support tickets ourselves once a month.
+
+We like people who ask why, ship in small steps and leave the code better than they found it.
+
+About You:
+
+You combine solid engineering judgment with a real interest in people. You have built and shipped web products for years and you enjoy helping others get better at it. You are calm in a busy week, you write things down and you work well with product, design and support colleagues in more than one country.
+
+What skills do I need?
+
+- 4-6+ years of building web products in a SaaS company, ideally with real ownership of backend services and their uptime.
+- 3+ years managing engineers directly, including hiring, regular one-on-ones and career conversations
+- Hands-on experience leading teams across functions to deliver features from idea to production
+- Good understanding of automated testing and continuous delivery in a cloud environment.
+- Familiarity with integrating payment providers and other third-party APIs.
+- Experience shipping features that use large language models in a production product.
+
+Key Responsibilities
+
+- Lead a team of up to seven engineers in Lisbon and Dublin. You will set clear goals with each person, hold regular one-on-ones and give direct, kind feedback.
+- Help grow the Lisbon office, take part in hiring and shape how the engineering group works there.
+- Stay close to the code as a player-coach while you oversee design quality, testing and architecture. You will set clear expectations for delivery and help the team keep them.
+- Track the team's delivery and quality metrics and use them to steer improvements. You will set quarterly goals that match the company plan.
+- Be the main contact for your team across Initech. You will explain company priorities to the team and bring the team's view back to leadership.
+- Spot slow or repeated work and fix the process behind it. You will build a team that trusts each other and has what it needs.
+
+Key Collaborators:
+
+- Engineering managers in Lisbon and Dublin
+- Product managers in Lisbon and Krakow
+- Customer support in Dublin and Krakow
+- QA team
+- Onboarding team
+
+Working At Initech
+
+Impostor syndrome is real and it keeps good people from applying. If you do not match every point above, apply anyway and let us decide together.
+
+Benefits of joining us include:
+
+- A real say in the product and how we build it
+- Stock options for every employee
+- Flexible hours and generous paid time off
+- Colleagues in five countries
+- Monthly meal allowance through LunchPass
+- An annual company trip
+- A dog-friendly office near the river
+
+We are an equal opportunity employer. Every qualified applicant is considered without regard to race, religion, color, national origin, gender, sexual orientation, age, marital status, veteran status or disability status.
+
+We may use automated tools to help schedule interviews. Your data is processed under the applicable data protection laws and kept only as long as the hiring process needs it.

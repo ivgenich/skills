@@ -1,0 +1,39 @@
+# The parsed ban inventory of the ledger's §3: kind, scope, flag, family, term.
+# Pinned so a parser change or a ledger edit shows up as a diff someone reads.
+# Regenerate after reviewing that diff: python3 tests/run_tests.py --regen-inventory
+BAN	acme	-	Scoped bans	Kafka
+BAN	current	-	Scoped bans	people manager
+BAN	except-entry:shelf-scout	-	Scoped bans	pgvector
+BAN	except-entry:shelf-scout	-	Scoped bans	semantic search
+BAN	page	-	Framing traps	hands-on architect
+BAN	page	-	Framing traps	led the AI strategy
+BAN	page	-	Hackathon bot	Hackathon bot
+BAN	page	-	Scoped bans	production semantic search
+BAN	page	-	Scoped bans	semantic search platform
+BAN	page	-	Shelf Scout project	App Store launch
+BAN	page	-	Shelf Scout project	monthly active users
+BAN	page	-	Technologies not used	BigQuery
+BAN	page	-	Technologies not used	COBOL
+BAN	page	-	Technologies not used	Databricks
+BAN	page	-	Technologies not used	Delphi
+BAN	page	-	Technologies not used	Fortran
+BAN	page	-	Technologies not used	Helm charts
+BAN	page	-	Technologies not used	Kubernetes operators
+BAN	page	-	Technologies not used	Objective-C
+BAN	page	-	Technologies not used	PHP
+BAN	page	-	Technologies not used	Snowflake
+BAN	page	-	Technologies not used	Swift
+BAN	page	-	Technologies not used	SwiftUI
+BAN	page	-	Titles never held	Director of Engineering
+BAN	page	-	Titles never held	Engineering Manager
+BAN	page	-	Wording	Owned the ... roadmap
+BAN	page	-	Wording	her
+BAN	page	-	Wording	ninja
+BAN	page	-	Wording	rockstar
+BAN	page	-	Wording	she
+BAN	page	-	Wording	synergy
+BAN	page	-	Wording	the candidate
+BAN	page	plural-only	Titles never held	engineering teams
+BAN	page	plural-only	Titles never held	pods
+BAN	project	-	Scoped bans	deployed to customers
+BAN	project	-	Scoped bans	paying customers

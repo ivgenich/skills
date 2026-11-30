@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "job-scan",
+  "displayName": "job-scan",
+  "version": "1.0.0",
+  "description": "Daily job scan: reads public job-board APIs (Greenhouse, Lever, Ashby, Workable, Comeet, SmartRecruiters, Workday) and your LinkedIn job-alert emails, scores each role honestly against your own profile, keeps a private tracker page and emails you one short digest. No site scraping; nothing leaves except the digest to the recipient you configure.",
+  "author": { "name": "Ivgeni Chertok", "url": "https://github.com/ivgenich" },
+  "homepage": "https://github.com/ivgenich/skills/tree/main/skills/job-scan",
+  "repository": "https://github.com/ivgenich/skills",
+  "license": "MIT",
+  "keywords": ["jobs", "job-search", "greenhouse", "lever", "ashby", "workday", "linkedin-alerts", "digest", "tracker", "scheduled"]
+}

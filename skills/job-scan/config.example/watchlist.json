@@ -1,0 +1,90 @@
+{
+  "generated": "2026-01-01",
+  "_doc": "Company boards to poll (public job-board JSON APIs only). The entries below are placeholders for fictional companies: replace them with real boards. 'slug' is the board id in the ATS URL; Comeet also needs 'uid' and 'token' (from the company's public careers page), Workday a '<tenant>/<wdN>/<site>' slug, SmartRecruiters the company identifier. See docs/CONFIG.md.",
+  "boards": [
+    {
+      "company": "Examplecorp",
+      "ats": "greenhouse",
+      "slug": "examplecorp",
+      "uid": null,
+      "token": null,
+      "eu": false,
+      "domain": "example.com",
+      "verified": null,
+      "note": "placeholder"
+    },
+    {
+      "company": "Initech",
+      "ats": "lever",
+      "slug": "initech",
+      "uid": null,
+      "token": null,
+      "eu": false,
+      "domain": "initech.example",
+      "verified": null,
+      "note": "placeholder"
+    },
+    {
+      "company": "Globex",
+      "ats": "ashby",
+      "slug": "globex",
+      "uid": null,
+      "token": null,
+      "eu": false,
+      "domain": "globex.example",
+      "verified": null,
+      "note": "placeholder"
+    },
+    {
+      "company": "Umbrella Labs",
+      "ats": "workable",
+      "slug": "umbrella-labs",
+      "uid": null,
+      "token": null,
+      "eu": false,
+      "domain": "umbrella.example",
+      "verified": null,
+      "note": "placeholder"
+    },
+    {
+      "company": "Vandelay",
+      "ats": "comeet",
+      "slug": "vandelay",
+      "uid": "00.000",
+      "token": "0000000000000000000000000000000000",
+      "eu": false,
+      "domain": "vandelay.example",
+      "verified": null,
+      "note": "placeholder: uid and token come from the company's public Comeet careers page"
+    },
+    {
+      "company": "Stark Systems",
+      "ats": "workday",
+      "slug": "starksystems/wd1/External",
+      "uid": null,
+      "token": null,
+      "eu": false,
+      "domain": "stark.example",
+      "verified": null,
+      "note": "placeholder: <tenant>/<wdN>/<site>"
+    },
+    {
+      "company": "Wayne Data",
+      "ats": "smartrecruiters",
+      "slug": "WayneData",
+      "uid": null,
+      "token": null,
+      "eu": false,
+      "domain": "wayne.example",
+      "verified": null,
+      "note": "placeholder"
+    }
+  ],
+  "unsupported": [
+    {
+      "company": "Hooli",
+      "ats_seen": "custom",
+      "note": "placeholder: a company whose board job-scan cannot read; suggest-boards skips it"
+    }
+  ]
+}

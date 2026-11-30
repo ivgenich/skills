@@ -1,0 +1,13 @@
+{
+ "valid_minimal.md": {"errors": [], "roles": 2},
+ "valid_full.md": {"errors": [], "roles": 2},
+ "valid_starts_at_2.md": {"errors": [], "roles": 1},
+ "bad_F03.md": {"errors": ["F03"]},
+ "bad_F04.md": {"errors": ["F04"]},
+ "bad_F05.md": {"errors": ["F05"]},
+ "bad_F06.md": {"errors": ["F06"]},
+ "bad_F06_empty.md": {"errors": ["F06"]},
+ "bad_F07.md": {"errors": ["F07"]},
+ "bad_F08.md": {"errors": ["F08"], "cv_text": "bad_F08.cv.txt"},
+ "warn_W12.md": {"errors": [], "warnings": ["W12", "W12"], "roles": 1}
+}

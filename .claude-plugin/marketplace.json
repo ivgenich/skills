@@ -18,6 +18,18 @@
       "source": "./skills/reclaim",
       "description": "Safely reclaim the disk Claude Code and Claude Desktop leave behind that the built-in cleanup doesn't touch. Never deletes a transcript.",
       "category": "productivity"
+    },
+    {
+      "name": "job-scan",
+      "source": "./skills/job-scan",
+      "description": "Daily job scan: public job-board APIs and LinkedIn alert emails, scored honestly against your own fact ledger; a private tracker page and one short digest email.",
+      "category": "productivity"
+    },
+    {
+      "name": "cv-tailor",
+      "source": "./skills/cv-tailor",
+      "description": "Tailors your CV to one job ad and ships a two-page PDF in which every sentence traces to your fact ledger; gated for ATS extractors, AI screeners and human readers.",
+      "category": "productivity"
     }
   ]
 }

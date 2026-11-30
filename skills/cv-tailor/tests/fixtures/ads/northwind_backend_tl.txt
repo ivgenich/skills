@@ -1,0 +1,34 @@
+Northwind - Backend Team Lead (Austin, TX or remote US)
+
+About Us:
+Northwind builds routing software for regional delivery fleets. We are a founding team of
+forty people backed by patient investors, and we ship every day.
+
+The role:
+Dispatch and routing APIs are yours, along with the six people who build them.
+
+What you'll do:
+- Lead and mentor a team of 5-8 backend engineers, fostering ownership and career growth
+- Own the design and delivery of our Rails and Java services end to end
+- Run design reviews and set code-quality standards for the team
+- Own the CI/CD pipeline and production monitoring
+- Partner with product managers on the quarterly roadmap
+
+Requirements:
+- 8+ years of professional software engineering experience
+- 3+ years leading a backend team
+- Strong Ruby on Rails or Java experience
+- Production experience with MySQL and Elasticsearch
+- Experience running services on AWS (EC2, RDS, S3, SQS)
+- Experience with Docker and GitHub Actions or similar
+- Excellent written communication
+
+Nice to have:
+- Experience with Kafka or another event streaming platform
+- Familiarity with LLM-assisted development tools
+- Logistics or fleet domain experience
+
+Benefits:
+- Competitive salary and equity
+- Health, dental and vision coverage
+- A home-office budget and four weeks of paid leave
