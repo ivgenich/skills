@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.2 — 2026-12-13
+
+Bug fix. Upgrading is recommended.
+
+- **An open file could be reported as not open.** reclaim runs with `pipefail`, and some checks piped
+  a command into `grep -q`, so the command's own exit status could decide the answer. The worst case
+  was the `/proc` open-file check (used on Linux when `lsof` is not installed): the command that lists
+  open files can end with a failed `readlink` (for example, a process that just exited), and then
+  the check read "not open" even when the file was in the list. A `grep -q` that exits on its first
+  match could cause the same false answer through a closed pipe. The prunable-worktree check had the
+  same pattern. Each check now gives `grep` its input with `< <(...)`, so only grep's own answer
+  counts (shellcheck SC2337). macOS, where reclaim uses `lsof`, was not affected by the open-file case.
+- **The ID, version and project-name checks match the whole value.** They used `printf | grep`,
+  which accepted a value if any one of its lines matched. They now use bash's `[[ =~ ]]` on the
+  whole value, so a value with a newline in it is rejected.
+- The tests use the same `< <(...)` form for their git checks.
+
 ## 1.0.1 — 2026-11-30
 
 Security release. Upgrading is recommended.

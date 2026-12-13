@@ -13,7 +13,7 @@
 # Compatible with bash 3.2 (the macOS system bash).
 set -uo pipefail
 
-VERSION="1.0.1"
+VERSION="1.0.2"
 
 usage() {
   cat <<'EOF'
@@ -172,8 +172,13 @@ quiet_days() { [ -d "$1" ] || return 1; [ -z "$(find "$1" -type f -mtime -"$2" -
 quiet_min()  { [ "$2" -eq 0 ] && return 0; [ -z "$(find "$1" -type f -mmin -"$2" -print -quit 2>/dev/null)" ]; }
 has_jsonl()  { [ -n "$(find "$1" -name '*.jsonl' -print -quit 2>/dev/null)" ]; }
 has_git()    { [ -n "$(find "$1" -name .git -print -quit 2>/dev/null)" ]; }
-is_sid()     { printf '%s' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; }
-is_version() { printf '%s' "$1" | grep -Eq '^[0-9]+(\.[0-9]+)+([-+][0-9A-Za-z.]+)?$'; }
+# Patterns are matched with [[ =~ ]] on the whole value, not `printf | grep -q`: under pipefail a grep -q that
+# exits on its first match can fail the pipeline (SC2337), and grep would accept a value whose one line matches.
+RE_SID='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+RE_VERSION='^[0-9]+(\.[0-9]+)+([-+][0-9A-Za-z.]+)?$'
+RE_PROJECT='^[A-Za-z0-9-]+$'
+is_sid()     { [[ $1 =~ $RE_SID ]]; }
+is_version() { [[ $1 =~ $RE_VERSION ]]; }
 # sort -V is missing on macOS 12 and older; without it no version row is ever produced or applied.
 HAVE_SORT_V=0
 [ "$(printf '1.10\n1.9\n' | sort -V 2>/dev/null | head -n 1)" = 1.9 ] && HAVE_SORT_V=1
@@ -269,7 +274,7 @@ open_under() {  # a directory with anything open beneath it, or an open file
 file_open() {
   case "$OPENCHECK" in
     lsof) lsof -- "$1" >/dev/null 2>&1 ;;
-    proc) proc_open_paths | grep -qxF -- "$1" ;;
+    proc) grep -qxF -- "$1" < <(proc_open_paths) ;;
     *) return 0 ;;
   esac
 }
@@ -375,7 +380,7 @@ valid_target() {
       [ "$tier" = CONFIRM ] || return 1
       case "$p" in "$SCRATCH_ROOT"/*) b="${p#"$SCRATCH_ROOT"/}";; *) return 1;; esac
       case "$b" in */*/*) return 1;; -*/*) ;; *) return 1;; esac
-      printf '%s' "${b%%/*}" | grep -Eq '^[A-Za-z0-9-]+$' || return 1
+      [[ ${b%%/*} =~ $RE_PROJECT ]] || return 1
       is_sid "${b#*/}" ;;
     worktree-build)
       [ "$tier" = CONFIRM ] || return 1
@@ -844,7 +849,7 @@ do_scan() {
       [ -d "$proj" ] || continue
       proj="${proj%/}"; pname="$(basename "$proj")"
       case "$pname" in -*) ;; *) continue;; esac
-      printf '%s' "$pname" | grep -Eq '^[A-Za-z0-9-]+$' || continue
+      [[ $pname =~ $RE_PROJECT ]] || continue
       for d in "$proj"/*/; do
         [ -d "$d" ] || continue
         d="${d%/}"; sid="$(basename "$d")"
@@ -1058,7 +1063,7 @@ prune_repo() {
     function flush(){ if(p!="" && pr && !lk) printf "%s\t%s\n", p, h; p="";h="";pr=0;lk=0 }
     /^worktree /{p=substr($0,10)} /^HEAD /{h=substr($0,6)} /^prunable/{pr=1} /^locked/{lk=1}
     /^$/{flush()} END{flush()}' > "$RUN/prunable"
-  if ! cut -f1 "$RUN/prunable" | grep -qxF -- "$path"; then
+  if ! grep -qxF -- "$path" < <(cut -f1 "$RUN/prunable"); then
     result SKIPPED WORKTREE worktree "$path" 0 "git does not report this entry as prunable; not pruning"
     return 0
   fi

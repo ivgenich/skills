@@ -30,8 +30,8 @@ it (4 min 14 s; the wait is cut and the report is trimmed to the two planted bug
 | [**cv-tailor**](skills/cv-tailor/) | Tailors your CV to one job ad and ships a two-page PDF in which every sentence traces to your fact ledger. | [463 checks pass in CI](https://github.com/ivgenich/skills/actions/workflows/cv-tailor.yml), including the ones that render a PDF in Chrome |
 
 For crucible and reclaim the figure is a small behaviour eval run on the 1.0.0 work tree shortly
-before release. Files in both plugins were edited after the runs, both are now at 1.0.1, and the
-evals have not been run again. The linked pages give the method, the per-case results, which
+before release. Files in both plugins were edited after the runs (crucible is now at 1.0.1, reclaim at 1.0.2),
+and the evals have not been run again. The linked pages give the method, the per-case results, which
 files changed, and the limits. For job-scan and cv-tailor it is the test count from the CI run on
 the commit that released cv-tailor 1.0.1 (job-scan is at 1.0.0): no eval run of theirs is recorded
 in this repository.

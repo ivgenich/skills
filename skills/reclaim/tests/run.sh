@@ -434,14 +434,14 @@ test_prune_never_drops_foreign_registrations() {
   assert_grep 'WORKTREE	worktree	.*/claude-gone	0	GONE' "$ST/plan.tsv"
   run apply WORKTREE; assert_eq "$RC" 0 "apply exit"
   assert_grep 'outside Claude-owned locations' "$T/out"
-  git -C "$R" worktree list --porcelain | grep -q "user-wt" || fail "user's worktree registration was pruned"
-  git -C "$R" worktree list --porcelain | grep -q "claude-gone" || fail "prune ran despite a foreign prunable entry"
+  grep -q "user-wt" < <(git -C "$R" worktree list --porcelain) || fail "user's worktree registration was pruned"
+  grep -q "claude-gone" < <(git -C "$R" worktree list --porcelain) || fail "prune ran despite a foreign prunable entry"
   # once the user's worktree is back, the Claude-owned stale entry is pruned, with a backup ref
   mv "$T/away/user-wt" "$HOME/"
   run scan; run apply WORKTREE; assert_eq "$RC" 0 "second apply exit"
-  git -C "$R" worktree list --porcelain | grep -q "claude-gone" && fail "stale Claude registration not pruned"
-  git -C "$R" worktree list --porcelain | grep -q "user-wt" || fail "user's worktree registration lost"
-  git -C "$R" for-each-ref --format='%(refname)' refs/reclaimed | grep -q 'claude-gone' || fail "no backup ref for pruned entry"
+  grep -q "claude-gone" < <(git -C "$R" worktree list --porcelain) && fail "stale Claude registration not pruned"
+  grep -q "user-wt" < <(git -C "$R" worktree list --porcelain) || fail "user's worktree registration lost"
+  grep -q 'claude-gone' < <(git -C "$R" for-each-ref --format='%(refname)' refs/reclaimed) || fail "no backup ref for pruned entry"
 }
 
 test_newest_bundled_build_refused() {
@@ -512,7 +512,7 @@ test_prune_skipped_on_old_git() {
   chmod +x "$T/bin/git"
   run scan; run apply WORKTREE; assert_eq "$RC" 0 "apply exit"
   assert_grep 'older than 2\.31' "$T/out"
-  git -C "$R" worktree list --porcelain | grep -q claude-gone || fail "pruned on a git without prunable reporting"
+  grep -q claude-gone < <(git -C "$R" worktree list --porcelain) || fail "pruned on a git without prunable reporting"
 }
 
 # A repo with its own origin and one detached, pushed worktree; optional committed files as
@@ -594,7 +594,7 @@ test_apply_never_runs_repo_hooks() {
   [ -e "$T/marks/default-hooks" ] && fail "apply ran the repo's reference-transaction hook"
   [ -e "$T/marks/hookspath" ] && fail "apply ran a hook from core.hooksPath"
   assert_missing "$DEV/hooked/.claude/worktrees/h"; assert_exists "$DEV/hookspath/.claude/worktrees/h"
-  git -C "$DEV/hooked" for-each-ref --format='%(refname)' refs/reclaimed | grep -q . || fail "no backup ref written"
+  grep -q . < <(git -C "$DEV/hooked" for-each-ref --format='%(refname)' refs/reclaimed) || fail "no backup ref written"
 }
 
 # RC-2: an ignored user file is never mistaken for build output, whatever words its name has.
